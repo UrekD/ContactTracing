@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ContactTracing.TuningDef>
+    <defName>ContactTracing_Rules</defName>
+    <diseases>
+      <li><incident>Disease_Flu</incident><chance>0.08</chance><days>3</days><beforeSymptoms>true</beforeSymptoms></li>
+      <li><incident>Disease_Plague</incident><chance>0.05</chance><days>2</days><beforeSymptoms>false</beforeSymptoms></li>
+    </diseases>
+    <talk>0.25</talk>
+    <tend>1</tend>
+    <surgery>1.5</surgery>
+    <feed>1</feed>
+    <carry>1</carry>
+    <bed>2</bed>
+    <meal>0.75</meal>
+    <room>0.125</room>
+    <roomCells>80</roomCells>
+    <cleanlinessWeight>1</cleanlinessWeight>
+    <maxSkillReduction>0.5</maxSkillReduction>
+    <helmetProtection>0.8</helmetProtection>
+    <gearStats>
+      <li>ToxicEnvironmentResistance</li>
+      <li>ToxicResistance</li>
+    </gearStats>
+    <extraCaseWeight>0.5</extraCaseWeight>
+    <secondaryLimit>2</secondaryLimit>
+    <colonistsPerCase>3</colonistsPerCase>
+    <immuneDays>15</immuneDays>
+    <traceDays>2</traceDays>
+    <maxSpread>2</maxSpread>
+  </ContactTracing.TuningDef>
+</Defs>

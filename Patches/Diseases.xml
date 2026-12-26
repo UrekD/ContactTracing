@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/HediffDef[defName="Flu" or defName="Plague"][not(modExtensions)]</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/HediffDef[defName="Flu" or defName="Plague"][not(modExtensions)]</xpath>
+      <value><modExtensions /></value>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/HediffDef[defName="Flu" or defName="Plague"]/modExtensions</xpath>
+    <value><li Class="ContactTracing.Transmission" /></value>
+  </Operation>
+</Patch>

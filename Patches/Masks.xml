@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationAddModExtension">
+    <xpath>Defs/ThingDef[defName="Apparel_ClothMask"]</xpath>
+    <value>
+      <li Class="ContactTracing.Mask">
+        <wearer>0.5</wearer>
+        <others>0.5</others>
+      </li>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="Apparel_GasMask"]</xpath>
+    <match Class="PatchOperationAddModExtension">
+      <xpath>Defs/ThingDef[defName="Apparel_GasMask"]</xpath>
+      <value>
+        <li Class="ContactTracing.Mask">
+          <wearer>0.8</wearer>
+          <others>0.8</others>
+        </li>
+      </value>
+    </match>
+  </Operation>
+</Patch>

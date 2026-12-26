@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <ContactTracing_WearMasks>Wear masks during an outbreak\n\nOn this map, doctors and sick colonists will look for masks in storage when they change clothes. Their outfit must allow masks.</ContactTracing_WearMasks>
+  <ContactTracing_Spread>How easily illness spreads</ContactTracing_Spread>
+  <ContactTracing_Outbreak>{0} outbreak</ContactTracing_Outbreak>
+  <ContactTracing_First>{0} has {1}.</ContactTracing_First>
+  <ContactTracing_Next>Give patients a separate sickroom and have them and their carers wear masks.\n\nChoose Select recent contacts to find people exposed in the last {0} days. Check their Health tab for symptoms. You can reopen this letter from History.</ContactTracing_Next>
+  <ContactTracing_Unknown>Source unknown.</ContactTracing_Unknown>
+  <ContactTracing_Select>Select recent contacts ({0})</ContactTracing_Select>
+  <ContactTracing_Empty>No one to select here yet</ContactTracing_Empty>
+  <ContactTracing_Isolate>Use a medical bed and keep healthy sleepers out of the room. Wear a mask for close contact.</ContactTracing_Isolate>
+  <ContactTracing_Talk>Caught from {0} while talking (day {1}).</ContactTracing_Talk>
+  <ContactTracing_Tend>Caught from {0} while giving or receiving care (day {1}).</ContactTracing_Tend>
+  <ContactTracing_Surgery>Caught from {0} during surgery (day {1}).</ContactTracing_Surgery>
+  <ContactTracing_Feed>Caught from {0} while helping with a meal or being fed (day {1}).</ContactTracing_Feed>
+  <ContactTracing_Carry>Caught from {0} while one carried the other (day {1}).</ContactTracing_Carry>
+  <ContactTracing_Bed>Caught from {0} while sharing a bed (day {1}).</ContactTracing_Bed>
+  <ContactTracing_Meal>Caught from a meal cooked by {0} (day {1}).</ContactTracing_Meal>
+  <ContactTracing_Room>Caught from {0} in a shared room (day {1}).</ContactTracing_Room>
+</LanguageData>
