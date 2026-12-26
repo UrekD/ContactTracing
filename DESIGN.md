@@ -1,12 +1,12 @@
 # Design notes
 
-Harmony observes successful social interactions, completed tends and medical bills, ingestion during patient feeding, entry into a carrier's hands and joining an occupied bed. These are discrete acts. There is no movement hook, distance search or passive outdoor spread. Talking uses the game's successful social interaction as a proxy for conversation. A bed contact is checked on lying down, so a pair already asleep when the first case appears can still share room exposure.
+Harmony observes successful social interactions, completed tends and medical bills, eating while being fed by a carer, entry into a carrier's hands and joining an occupied bed. These are discrete acts. There is no movement hook, distance search or passive outdoor spread. Talking uses the game's successful social interaction as a proxy for conversation. A bed contact is checked on lying down, so a pair already asleep when the first case appears can still share room exposure.
 
-The game supplies the disease, its age, symptoms, treatment, immunity and recovery. Contact Tracing passes whole-body diseases through the vanilla contraction factor and `HediffGiverUtility.TryApply`. It never chooses body parts. Organ diseases would need their own rules for missing parts and implants. The contact limits govern new spread. Storyteller rolls, scripted infections and their notifications remain under game control.
+The game supplies the disease, its age, symptoms, treatment, immunity and recovery. Contact Tracing passes whole-body diseases through the vanilla contraction factor and `HediffGiverUtility.TryApply`. It never chooses body parts. Organ diseases would need their own rules for missing parts and implants. At zero spread there are no new exposure rolls or contacts. Earlier traces and sources remain available. Full immunity can still give protection on recovery. The contact limits govern new spread. Storyteller rolls, scripted infections and their notifications remain under game control.
 
 ## Extending the rules
 
-See [ContactTracing_Rules](Defs/ContactTracing.xml) for chances and limits and [Masks.xml](Patches/Masks.xml) for the two mask ratings. The [patch](Patches/Diseases.xml) opts two hediffs into their matching incident rows. A mod loaded after Contact Tracing can instead add this entry to its own HediffDef's `modExtensions`. The disease must use HediffWithComps or a subclass. Its human disease incident must name that hediff in `diseaseIncident` and supply the allowed developmental stages. The example uses the flu values.
+See [ContactTracing_Rules](Defs/ContactTracing.xml) for chances and limits and [Masks.xml](Patches/Masks.xml) for the two mask ratings. The [patch](Patches/Diseases.xml) opts two hediffs into their matching incident rows. A mod loaded after Contact Tracing can instead add this entry to its own HediffDef's `modExtensions`. The disease must use HediffWithComps or a subclass. Its human disease incident must name that hediff in `diseaseIncident` and supply the allowed developmental stages. Omit `diseasePartsToAffect` for a whole-body disease. The example uses the flu values.
 
 ```xml
 <li Class="ContactTracing.Transmission">
@@ -19,17 +19,23 @@ See [ContactTracing_Rules](Defs/ContactTracing.xml) for chances and limits and [
 
 An explicit mask rating wins. Otherwise only full helmets in ArmorHeadgear with a positive equipped offset in `gearStats` qualify. The best rating on each side applies once. The temperature enclosure check excludes outdoor rooms and doorways. Room exposure also requires a complete roof and closed doors.
 
+Automatic masks use normal outfit choices. The game checks which clothes the mask would replace. A swap must preserve active requirements the pawn already meets and keep better vacuum protection on maps with vacuum. Drafted pawns and those facing enemies won’t swap an armor helmet for a cloth mask. Manual orders are unrestricted.
+
 The chance for one contact starts with the disease chance times the activity weight and the spread setting. Divide by `1 + 0.5 × (cases on this map − 1)` for that disease and by `1 + max(0, room cleanliness)`. Apply the Medicine reduction for tending and each side’s remaining mask risk. Clamp to 0–100% before multiplying by the game’s own chance to contract that disease.
 
 ## Cost, tracing and removal
 
 A static map index follows hediff addition, removal, arrivals, departures and carrying. An empty index ends the tick check immediately. Direct acts look up their participants. One hourly pass groups cases by room for each disease. The source with the fewest transmissions gets the room roll. Both hourly samples must show a source outside isolation. Sampling misses short visits and can count people who leave and return between checks. Reloading starts a fresh interval. Continuous occupancy checks would require movement tracking.
 
+The cap counts colonists on the map, including those being carried. Pickup and put-down briefly remove a patient from the index. The mod compares patient lists at the end of the tick so this does not restart clothing searches.
+
 Each marked portion carries the cook's illness ID and outward mask rating at cooking time. Cooking and eating must both be indoors. Portions transfer through splits and partial merges. The cook must be on the eater’s map with the same active infection. Keeping that link lets meals share the cook’s limit of two transmissions.
 
-One standard letter covers overlapping cases of a disease on a map. The original incident letter is reused. A visible case arriving independently gets a standard negative event letter. Tracing starts with the outbreak, stores the latest contact tick per exposed person and filters on selection. A contact who has left, died or is temporarily being carried cannot be selected. No pre-outbreak social history is collected.
+One standard letter covers overlapping cases of a disease on a map. The original incident letter is reused. A visible case arriving independently gets a standard negative event letter. History keeps the letter while the outbreak lasts, even without a pin. If the letter is missing on load, a visible case can announce the outbreak again.
 
-Only simple values and collections of them are written under the existing illnesses, immunity records, meals, maps and letters. The game creates the disease and meal components from their definitions. The save contains no custom class names, letters or pawn references. Removing the mod drops tracking on the next save. Vanilla diseases and letters remain.
+Tracing starts with the outbreak. Until the first letter, the map saves the latest contact tick per exposed person for each disease. The letter then saves that list. Selection checks the original map and skips people who have left, died or are being carried. No pre-outbreak social history is collected. Only infections spread by Contact Tracing have a known source.
+
+Only simple values and collections of them are written under the existing illnesses, immunity records, meals, maps and letters. The game creates the disease and meal components from their definitions. The save contains no custom class names, letters or pawn references. Removing the mod drops tracking on the next save. Vanilla diseases and letters remain. Old letters keep the instructions for the missing contact button.
 
 ## Three days of flu on paper
 

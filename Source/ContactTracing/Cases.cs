@@ -76,13 +76,18 @@ internal sealed partial class Outbreak
     internal Trace Contacts;
     internal int LetterId = -1;
 
-    internal Outbreak(Map map, HediffDef def, Case first)
+    internal Outbreak(Map map, HediffDef def, Case first, Trace pending = null)
     {
         Map = map;
         Def = def;
         Rule = Rules.Diseases[def];
-        if (first.MapId == map.uniqueID) LetterId = first.LetterId;
+        if (first?.MapId == map.uniqueID) LetterId = first.LetterId;
         Contacts = Trace.Restore(map, LetterId);
+        if (Contacts == null)
+        {
+            LetterId = -1;
+            Contacts = pending ?? new Trace(map.uniqueID);
+        }
     }
 
     internal void Add(Case c)
@@ -105,14 +110,16 @@ internal sealed partial class Outbreak
         && !(target.ageTracker.CurLifeStage == LifeStageDefOf.HumanlikeBaby && Find.Storyteller.difficulty.babiesAreHealthy)
         && !target.health.hediffSet.HasHediff(Def) && !Case.Protected(target, Def);
 
-    private bool AtCap(Pawn source, Pawn target)
+    private bool AtCap(Pawn target)
     {
         if (!target.IsColonist) return false;
-        if (Population < 0) Population = Map.mapPawns.ColonistsSpawnedCount;
-        // The carried participant just left the spawned roster.
-        int colonists = Population;
-        if (target.CarriedBy != null || (source.CarriedBy != null && source.IsColonist)) colonists++;
-        return SickColonists.Count >= Rules.Tuning.Cap(colonists);
+        if (Population < 0)
+        {
+            Population = Map.mapPawns.ColonistsSpawnedCount;
+            foreach (var carrier in Map.mapPawns.AllPawnsSpawned)
+                if (carrier.carryTracker?.CarriedThing is Pawn { IsColonist: true }) Population++;
+        }
+        return SickColonists.Count >= Rules.Tuning.Cap(Population);
     }
 
     internal void Expose(Case source, Pawn target, Act act, Room room, int skill = 0, float? cookProtection = null)
@@ -126,8 +133,8 @@ internal sealed partial class Outbreak
             room.GetStat(RoomStatDefOf.Cleanliness), skill, Masks.Protection(target, false),
             cookProtection ?? Masks.Protection(source.Patient, true));
         // Apply vanilla protection after the clamp. Even a high slider cannot cancel it.
-        if (!Rand.Chance(chance * factor) || AtCap(source.Patient, target)) return;
-        if (!HediffGiverUtility.TryApply(target, Def, Rule.incident.diseasePartsToAffect)) return;
+        if (!Rand.Chance(chance * factor) || AtCap(target)) return;
+        if (!HediffGiverUtility.TryApply(target, Def, partsToAffect: null)) return;
         var h = target.health.hediffSet.GetFirstHediffOfDef(Def);
         if (h == null) return;
         source.Passed++;
@@ -150,6 +157,14 @@ internal static class Surveillance
     internal static List<Outbreak> On(Map map) =>
         Enabled && map != null && active.TryGetValue(map, out var list) ? list : null;
 
+    internal static bool Tracking(Trace trace)
+    {
+        foreach (var list in active.Values)
+            foreach (var outbreak in list)
+                if (outbreak.Contacts == trace) return true;
+        return false;
+    }
+
     internal static void Register(Case c)
     {
         var h = c.Illness;
@@ -159,10 +174,8 @@ internal static class Surveillance
         if (!active.TryGetValue(map, out var list)) active.Add(map, list = new());
         var outbreak = list.Find(o => o.Def == h.def);
         if (outbreak == null)
-        {
             list.Add(outbreak = new Outbreak(map, h.def, c));
-            changed.Add(map);
-        }
+        changed.Add(map);
         outbreak.Add(c);
     }
 
@@ -174,7 +187,7 @@ internal static class Surveillance
             if ((def != null && o.Def != def) || !o.Cases.Remove(p, out var c)) continue;
             o.ById.Remove(c.Illness.loadID);
             o.SickColonists.Remove(p);
-            if (o.Cases.Count == 0) changed.Add(map);
+            changed.Add(map);
         }
     }
 
@@ -214,10 +227,17 @@ internal static class Surveillance
             if (Rules.Diseases.ContainsKey(h.def) && Case.For(h) is Case c) Register(c);
     }
 
+    private static void CarryChanged(Map map)
+    {
+        if (map != null && active.TryGetValue(map, out var list))
+            foreach (var o in list) o.Population = -1;
+    }
+
     [HarmonyPostfix, HarmonyPatch(typeof(ThingOwner), "NotifyAdded")]
     private static void PickedUp(ThingOwner __instance, Thing item)
     {
         if (active.Count == 0 || item is not Pawn carried || __instance.Owner is not Pawn_CarryTracker hands) return;
+        CarryChanged(hands.pawn.Map);
         RegisterCarried(carried);
         Acts.Contact(hands.pawn, carried, Act.Carry);
     }
@@ -225,8 +245,9 @@ internal static class Surveillance
     [HarmonyPostfix, HarmonyPatch(typeof(ThingOwner), "NotifyRemoved")]
     private static void PutDown(ThingOwner __instance, Thing item)
     {
-        if (active.Count != 0 && item is Pawn carried && __instance.Owner is Pawn_CarryTracker hands)
-            Forget(hands.pawn.Map, carried);
+        if (active.Count == 0 || item is not Pawn carried || __instance.Owner is not Pawn_CarryTracker hands) return;
+        CarryChanged(hands.pawn.Map);
+        Forget(hands.pawn.Map, carried);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Map), nameof(Map.Dispose))]
@@ -237,14 +258,14 @@ internal static class Surveillance
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Map), nameof(Map.MapPostTick))]
-    private static void Tick(Map __instance)
+    internal static void Tick(Map __instance)
     {
         if (active.Count == 0 || !active.TryGetValue(__instance, out var list)) return;
         if (changed.Remove(__instance))
         {
             list.RemoveAll(o => o.Cases.Count == 0);
+            if (Masks.Automatic(__instance)) Masks.Reconsider(__instance);
             if (list.Count == 0) { active.Remove(__instance); return; }
-            if (Enabled && Masks.Automatic(__instance)) Masks.Reconsider(__instance);
             if (Enabled) foreach (var o in list) o.Announce();
         }
         if (!Enabled || !__instance.IsHashIntervalTick(GenDate.TicksPerHour)) return;
@@ -252,6 +273,24 @@ internal static class Surveillance
         {
             o.Announce();
             o.SampleRooms(Find.TickManager.TicksGame);
+        }
+    }
+
+    // Maps load before pawns spawn. Seed the same index that Register fills,
+    // even if spread is paused. Once bound, only the letter saves the trace.
+    [HarmonyPostfix, HarmonyPatch(typeof(Map), nameof(Map.ExposeData))]
+    private static void PendingContacts(Map __instance)
+    {
+        if (Scribe.mode is not (LoadSaveMode.Saving or LoadSaveMode.LoadingVars)) return;
+        active.TryGetValue(__instance, out var list);
+        foreach (var def in Rules.Diseases.Keys)
+        {
+            var o = list?.Find(x => x.Def == def && x.LetterId < 0 && x.Cases.Count > 0);
+            var pending = Trace.Pending(__instance, def, o?.Contacts);
+            if (pending == null) continue;
+            if (list == null) active.Add(__instance, list = new());
+            list.Add(new Outbreak(__instance, def, null, pending));
+            changed.Add(__instance);
         }
     }
 

@@ -19,12 +19,31 @@ internal sealed class Trace
     {
         if (id >= 0)
             foreach (var item in Find.Archive.ArchivablesListForReading)
-                if (item is Letter l && l.ID == id && traces.TryGetValue(l, out var saved)) return saved;
-        return new Trace(map.uniqueID);
+                if (item is Letter l && l.ID == id && traces.TryGetValue(l, out var saved)
+                    && saved.mapId == map.uniqueID) return saved;
+        return null;
+    }
+
+    // Archive checks this separately from player pins. Keep the trace through a
+    // temporary despawn or a pause in spread, until the outbreak is retired.
+    [HarmonyPostfix, HarmonyPatch(typeof(Letter), "RimWorld.IArchivable.get_CanCullArchivedNow")]
+    private static void KeepActive(Letter __instance, ref bool __result)
+    {
+        if (__result && traces.TryGetValue(__instance, out var trace) && Surveillance.Tracking(trace))
+            __result = false;
     }
 
     internal void Record(Pawn p) => lastContact[p.thingIDNumber] = Find.TickManager.TicksGame;
     internal void Attach(Letter letter) => traces.Add(letter, this);
+
+    internal static Trace Pending(Map map, HediffDef def, Trace trace)
+    {
+        var dates = trace?.lastContact;
+        if (Scribe.mode == LoadSaveMode.Saving && dates is not { Count: > 0 }) return null;
+        Scribe_Collections.Look(ref dates, "ContactTracingPending_" + def.defName, LookMode.Value, LookMode.Value);
+        return Scribe.mode == LoadSaveMode.LoadingVars && dates is { Count: > 0 }
+            ? new Trace(map.uniqueID) { lastContact = dates } : null;
+    }
 
     internal bool Recent(int id, int now) => lastContact.TryGetValue(id, out int tick)
         && now - tick <= Rules.Tuning.traceDays * GenDate.TicksPerDay;

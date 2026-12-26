@@ -3,6 +3,7 @@ using System.Linq;
 using HarmonyLib;
 using RimWorld;
 using Verse;
+using Verse.AI;
 
 namespace ContactTracing.Testing;
 
@@ -15,7 +16,7 @@ internal static class AutoTest
     private static string saveName;
     // Keep only identifiers across the scene change. No old map, letter or pawn
     // may supply the state we are trying to read from disk.
-    private static int firstId, cookId, recoveredId, eaterId, mealId, letterId, caseCount, day;
+    private static int firstId, cookId, recoveredId, eaterId, mealId, letterId, pendingId, caseCount, day;
     private static int[] contactIds;
 
     [HarmonyPrepare]
@@ -110,13 +111,70 @@ internal static class AutoTest
         Expect(left.SequenceEqual(new[] { 0, 72, 1 }) && right.SequenceEqual(new[] { 4, 71, 0 }), "partial merge");
     }
 
+    private static void CheckHelmet(Pawn patient, Apparel mask)
+    {
+        var helmet = (Apparel)ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("Apparel_PowerArmorHelmet"));
+        patient.apparel.Wear(helmet);
+        float Gain() => JobGiver_OptimizeApparel.ApparelScoreGain(patient, mask,
+            patient.apparel.WornApparel.Select(a => JobGiver_OptimizeApparel.ApparelScoreRaw(patient, a)).ToList());
+        var biome = patient.Map.Biome;
+        bool vacuum = biome.inVacuum;
+        try
+        {
+            var wear = new JobDriver_Wear { pawn = patient, job = JobMaker.MakeJob(JobDefOf.Wear, mask) };
+            AccessTools.Method(typeof(JobDriver_Wear), "MakeNewToils").Invoke(wear, null);
+            patient.drafter.Drafted = true;
+            Expect(Gain() < 0f, "keep armor while drafted");
+            Expect(wear.globalFailConditions.Any(check => check() == Verse.AI.JobCondition.Incompletable),
+                "recheck the helmet on the way to storage");
+            wear.globalFailConditions.Clear();
+            wear.job.playerForced = true;
+            AccessTools.Method(typeof(JobDriver_Wear), "MakeNewToils").Invoke(wear, null);
+            Expect(wear.globalFailConditions.Count == 0, "manual clothing orders stay free");
+            patient.drafter.Drafted = false;
+            if (ModsConfig.OdysseyActive)
+            {
+                biome.inVacuum = true;
+                Expect(Gain() < 0f, "keep vacuum protection even indoors");
+                biome.inVacuum = vacuum;
+            }
+            // Exercise a role-style requirement with Core clothing and no DLC.
+            var required = new ApparelRequirement
+            {
+                bodyPartGroupsMatchAny = new() { BodyPartGroupDefOf.FullHead },
+                requiredDefs = new() { helmet.def }
+            };
+            var active = patient.apparel.ActiveRequirementsForReading;
+            active.Add(required);
+            try
+            {
+                Expect(required.IsMet(patient) && Gain() < 0f, "keep required clothing");
+                required.requiredDefs.Add(mask.def);
+                required.bodyPartGroupsMatchAny.AddRange(mask.def.apparel.bodyPartGroups);
+                if (!vacuum && !GenHostility.AnyHostileActiveThreatToPlayer(patient.Map,
+                    countDormantPawnsAsHostile: true, canBeFogged: true))
+                    Expect(Gain() > 0f, "allow a replacement that meets the same requirement");
+            }
+            finally { active.Remove(required); }
+        }
+        finally
+        {
+            biome.inVacuum = vacuum;
+            patient.drafter.Drafted = false;
+            patient.apparel.Remove(helmet);
+        }
+        Expect(Gain() >= 100f, "prefer a mask with a bare head");
+    }
+
     private static void CheckMasks(Outbreak outbreak, Pawn source, Pawn helper)
     {
         var cloth = DefDatabase<ThingDef>.GetNamed("Apparel_ClothMask");
         var rating = cloth.GetModExtension<Mask>();
         Expect(cloth.equippedStatOffsets.GetStatOffsetFromList(StatDefOf.ToxicEnvironmentResistance) > 0f,
             "cloth has a competing toxic offset");
-        source.apparel.Wear((Apparel)ThingMaker.MakeThing(cloth, ThingDefOf.Cloth));
+        var faceMask = (Apparel)ThingMaker.MakeThing(cloth, ThingDefOf.Cloth);
+        CheckHelmet(source, faceMask);
+        source.apparel.Wear(faceMask);
         helper.apparel.Wear((Apparel)ThingMaker.MakeThing(cloth, ThingDefOf.Cloth));
         Expect(Masks.Protection(source, true) == 0.5f && Masks.Protection(helper, false) == 0.5f,
             "cloth counted once per side");
@@ -156,6 +214,20 @@ internal static class AutoTest
         finally { rating.wearer = rating.others = 0.5f; }
     }
 
+    private static void CheckPickup(Outbreak outbreak, Pawn patient, Pawn carrier, Pawn bystander)
+    {
+        outbreak.Rule.chance = 0f;
+        var cell = patient.Position;
+        int next = Find.TickManager.TicksGame + 6000;
+        bystander.mindState.nextApparelOptimizeTick = next;
+        Expect(carrier.carryTracker.TryStartCarry(patient, 1, reserve: false) == 1, "carry sole patient");
+        Surveillance.Tick(outbreak.Map);
+        Expect(bystander.mindState.nextApparelOptimizeTick == next, "pickup leaves apparel searches alone");
+        Expect(carrier.carryTracker.TryDropCarriedThing(cell, ThingPlaceMode.Direct, out _), "put patient down");
+        Surveillance.Tick(outbreak.Map);
+        Expect(bystander.mindState.nextApparelOptimizeTick == next, "put-down leaves apparel searches alone");
+    }
+
     private static void Ward(Map map)
     {
         var center = GenRadial.RadialCellsAround(map.Center, 60f, true).First(c =>
@@ -190,11 +262,19 @@ internal static class AutoTest
         var letter = (StandardLetter)Find.LetterStack.LettersListForReading.Single(l => l.ID == o.LetterId);
         Expect(letter.Choices.First().disabled, "empty contacts first");
         Expect(!Masks.Automatic(map), "masks start off");
+        people[7].workSettings.EnableAndInitializeIfNotAlreadyInitialized();
+        people[7].workSettings.Disable(WorkTypeDefOf.Doctor);
+        people[7].mindState.nextApparelOptimizeTick = 12345;
+        first.mindState.nextApparelOptimizeTick = 12345;
         Masks.SetAutomatic(map, true);
+        Expect(first.mindState.nextApparelOptimizeTick == 0 && people[7].mindState.nextApparelOptimizeTick == 12345,
+            "only patients and doctors reconsider clothing");
         int now = Find.TickManager.TicksGame;
         float oldChance = o.Rule.chance;
         try
         {
+            CheckPickup(o, first, people[6], people[7]);
+            o.Rule.chance = oldChance;
             // Force successful rolls in this game only. Keep the actual immunity and cap gates.
             CheckMasks(o, first, second);
             var drug = second.health.AddHediff(DefDatabase<HediffDef>.GetNamed("PenoxycylineHigh"));
@@ -208,12 +288,27 @@ internal static class AutoTest
             Expect(!o.Contacts.Recent(third.thingIDNumber, now), "off");
             ContactTracingMod.Options.spread = 1f;
             o.Population = 3;
-            Acts.Contact(second, first, Act.Tend);
+            var parts = o.Rule.incident.diseasePartsToAffect;
+            try
+            {
+                o.Rule.incident.diseasePartsToAffect = new();
+                Acts.Contact(second, first, Act.Tend);
+                Expect(o.Cases.TryGetValue(second, out var infection) && infection.Illness.Part == null,
+                    "empty parts list applies a whole-body disease");
+            }
+            finally { o.Rule.incident.diseasePartsToAffect = parts; }
             Expect(o.Cases[second].Activity == "Tend" && o.Cases[second].From == first.LabelShort, "reverse tend");
             Acts.Contact(first, third, Act.Bed);
             Expect(o.Cases.Count == 2 && !o.Cases.ContainsKey(third), "one secondary case in a trio");
-            o.Population = -1;
+            int population = map.mapPawns.ColonistsSpawnedCount;
+            var hands = people[4].carryTracker;
+            var drop = people[5].Position;
+            Expect(hands.TryStartCarry(people[5], 1, reserve: false) == 1 && o.Population == -1,
+                "pickup invalidates the cached population");
             Acts.Contact(first, third, Act.Bed);
+            Expect(o.Population == population && o.Cases.ContainsKey(third), "unrelated carried colonist counts");
+            Expect(hands.TryDropCarriedThing(drop, ThingPlaceMode.Direct, out _) && o.Population == -1,
+                "put-down invalidates the cached population");
             Acts.Contact(first, fourth, Act.Feed);
             Expect(Case.For(h).Passed == 2 && !o.Cases.ContainsKey(fourth), "secondary limit");
             o.SampleRooms(now);
@@ -252,6 +347,18 @@ internal static class AutoTest
                 .Select(p => p.thingIDNumber).OrderBy(id => id).ToArray();
             Expect(contactIds.Contains(cookId) && contactIds.Contains(eaterId), "case and healthy contacts");
             Find.LetterStack.RemoveLetter(letter);
+            Expect(!Find.Archive.IsPinned(letter) && !((IArchivable)letter).CanCullArchivedNow,
+                "dismissed outbreak survives cleanup without a pin");
+
+            // Save a second disease between first exposure and announcement.
+            var illness = HediffMaker.MakeHediff(DefDatabase<HediffDef>.GetNamed("Flu"), third);
+            var orphan = Case.For(illness);
+            orphan.MapId = map.uniqueID;
+            orphan.LetterId = int.MaxValue;
+            third.health.AddHediff(illness);
+            Expect(orphan.LetterId == -1, "discard a missing letter ID");
+            Surveillance.On(map).Single(x => x.Def == illness.def).Contacts.Record(fourth);
+            pendingId = fourth.thingIDNumber;
         }
         finally { o.Rule.chance = oldChance; }
     }
@@ -276,6 +383,7 @@ internal static class AutoTest
         var letter = Find.Archive.ArchivablesListForReading.OfType<StandardLetter>().Single(l => l.ID == letterId);
         Expect(letter.ArchivedOnly && o.LetterId == letterId && caught.LetterId == letterId
             && Trace.Restore(map, letterId) == o.Contacts, "same archived trace");
+        Expect(!((IArchivable)letter).CanCullArchivedNow, "active letter protected after reload");
         var select = letter.Choices.First();
         Expect(!select.disabled && select.action != null, "contacts enabled");
         select.action();
@@ -283,6 +391,7 @@ internal static class AutoTest
             "archived button selects saved contacts");
 
         var stack = map.listerThings.ThingsOfDef(ThingDefOf.MealSimple).Single(t => t.thingIDNumber == mealId);
+        var center = stack.Position;
         float oldChance = o.Rule.chance;
         try
         {
@@ -296,5 +405,62 @@ internal static class AutoTest
                 "second portion retained its cook");
         }
         finally { o.Rule.chance = oldChance; }
+
+        var flu = Surveillance.On(map).Single(x => x.Def.defName == "Flu");
+        flu.Announce();
+        Expect(Find.LetterStack.LettersListForReading.Any(l => l.ID == flu.Cases[recovered].LetterId),
+            "visible case replaces a missing letter");
+        Expect(Trace.Restore(map, flu.LetterId).Recent(pendingId, Find.TickManager.TicksGame),
+            "first letter includes contacts from before the save");
+        CheckOperation(flu, recovered, first);
+        CheckBed(flu, center, recovered, cook);
+    }
+
+    private static void CheckBed(Outbreak flu, IntVec3 center, Pawn occupant, Pawn walker)
+    {
+        var bed = (Building_Bed)GenSpawn.Spawn(ThingMaker.MakeThing(
+            DefDatabase<ThingDef>.GetNamed("DoubleBed"), ThingDefOf.WoodLog), center, flu.Map);
+        ContactTracingMod.Options.spread = 0f;
+        var rest = Toils_LayDown.LayDown(TargetIndex.A, hasBed: true, lookForOtherJobs: false);
+        ContactTracingMod.Options.spread = 1f;
+        var oldOccupant = (occupant.Position, occupant.jobs.curJob, occupant.jobs.posture);
+        var oldWalker = (walker.Position, walker.jobs.curJob, walker.jobs.posture);
+        try
+        {
+            occupant.Position = bed.GetSleepingSlotPos(0);
+            walker.Position = bed.GetSleepingSlotPos(1);
+            occupant.jobs.curJob = JobMaker.MakeJob(JobDefOf.LayDown, bed);
+            walker.jobs.curJob = JobMaker.MakeJob(JobDefOf.LayDown, bed);
+            occupant.jobs.posture = PawnPosture.LayingInBed;
+            rest.actor = walker;
+            rest.initAction();
+            Expect(flu.Contacts.Recent(walker.thingIDNumber, Find.TickManager.TicksGame),
+                "spread enabled during the walk to an occupied bed");
+        }
+        finally
+        {
+            (occupant.Position, occupant.jobs.curJob, occupant.jobs.posture) = oldOccupant;
+            (walker.Position, walker.jobs.curJob, walker.jobs.posture) = oldWalker;
+            rest.ReturnToPool();
+        }
+    }
+
+    private static void CheckOperation(Outbreak flu, Pawn surgeon, Pawn patient)
+    {
+        // The default worker has no target parts. Only the whole-body bill can finish.
+        foreach (bool needsPart in new[] { true, false })
+        {
+            var ingredient = ThingMaker.MakeThing(ThingDefOf.Steel);
+            var bill = new Bill_Medical
+            {
+                recipe = new RecipeDef { targetsBodyPart = needsPart },
+                uniqueRequiredIngredients = new() { ingredient }
+            };
+            patient.BillStack.AddBill(bill);
+            ingredient.Destroy();
+            bill.Notify_IterationCompleted(surgeon, bill.uniqueRequiredIngredients);
+            Expect(flu.Contacts.Recent(patient.thingIDNumber, Find.TickManager.TicksGame) == !needsPart,
+                "only an applied operation counts after the unique ingredient is consumed");
+        }
     }
 }

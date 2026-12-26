@@ -43,18 +43,24 @@ internal static class Acts
         if (__state) Contact(doctor, patient, Act.Tend);
     }
 
-    // The bill deletes itself on completion. Capture its patient before the stack goes away.
+    // Unique ingredients are already consumed. Vanilla checks the bill again
+    // after marking it complete and counts the operation only if it was applied.
     [HarmonyPrefix, HarmonyPatch(typeof(Bill_Medical), nameof(Bill_Medical.Notify_IterationCompleted))]
-    private static void BeforeOperation(Bill_Medical __instance, Pawn billDoer, out Pawn __state) =>
-        __state = Surveillance.On(billDoer?.Map) != null && __instance.CompletableEver ? __instance.GiverPawn : null;
+    private static void BeforeOperation(Bill_Medical __instance, Pawn billDoer, out (Pawn patient, int count) __state) =>
+        __state = Surveillance.On(billDoer?.Map) == null ? default
+            : (__instance.GiverPawn, billDoer.records.GetAsInt(RecordDefOf.OperationsPerformed));
 
     [HarmonyPostfix, HarmonyPatch(typeof(Bill_Medical), nameof(Bill_Medical.Notify_IterationCompleted))]
-    private static void Operated(Pawn billDoer, Pawn __state) => Contact(billDoer, __state, Act.Surgery);
+    private static void Operated(Pawn billDoer, (Pawn patient, int count) __state)
+    {
+        if (__state.patient != null && billDoer.records.GetAsInt(RecordDefOf.OperationsPerformed) > __state.count)
+            Contact(billDoer, __state.patient, Act.Surgery);
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Toils_LayDown), nameof(Toils_LayDown.LayDown))]
     private static void Resting(Toil __result, bool hasBed)
     {
-        if (hasBed && Surveillance.Enabled) WatchRest(__result);
+        if (hasBed) WatchRest(__result);
     }
 
     private static void WatchRest(Toil toil)

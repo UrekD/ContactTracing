@@ -15,5 +15,5 @@
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li></loadAfter>
   <incompatibleWith><li>CheaterEater.Contagion</li></incompatibleWith>
-  <description>Flu and plague can spread through close contact indoors. Open the outbreak letter to select recent contacts. Hover over the illness to see who passed it on. Use masks and separate sickrooms to slow the spread.</description>
+  <description>Flu and plague can spread through close contact indoors. Open the outbreak letter to select recent contacts on the outbreak map. For infections spread by this mod, hover over the illness to see who passed it on. Use masks and separate sickrooms to slow the spread.</description>
 </ModMetaData>

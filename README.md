@@ -12,7 +12,7 @@ Use only one set of disease rules. **Contagion** (`CheaterEater.Contagion`) is i
 
 ## When someone gets sick
 
-- **Open the outbreak letter.** Choose **Select recent contacts** to highlight people exposed on this map in the last two days. You can reopen the letter from History as more people have contact.
+- **Open the outbreak letter.** Choose **Select recent contacts** to highlight people exposed on the outbreak map in the last two days. The letter stays in History while the outbreak lasts.
 - **Check Health.** Hover over the illness to see who passed it on, how and on which day. The first patient and anyone who caught it outside these rules will have an unknown source.
 - **Give patients a separate sickroom.** A medical bed stops the patient spreading illness through the room if no healthy person sleeps or rests in bed there. Close care still carries a risk. Keep the floor clean and let someone else cook.
 
@@ -22,11 +22,13 @@ Visitors, Hospitality guests, prisoners and slaves can catch and pass on illness
 
 Click the face mask in the map controls to turn on **Wear masks during an outbreak**. Each map remembers its own choice. The setting starts off. Free colonists assigned to Doctor work and those who are sick will favour masks in storage when choosing clothes. Allow masks in their outfits. They won’t leave bed or interrupt treatment to fetch one. You can also order someone to wear a mask yourself.
 
+On maps with vacuum, they won’t trade better vacuum protection for a mask. They’ll skip a mask if the swap would break a clothing requirement they already meet. While drafted or with enemies on the map, they won’t swap an armor helmet for a cloth mask.
+
 | Clothing | Less chance of catching it | Less chance of passing it on |
 |---|---:|---:|
 | Face mask (Core) | 50% | 50% |
 | Gas mask (Biotech) | 80% | 80% |
-| Full helmet with toxic resistance, such as a vacsuit helmet | 80% | 80% |
+| Full armor helmet with toxic resistance, such as a vacsuit helmet | 80% | 80% |
 | War mask (Core) | 0% | 0% |
 | Visage mask (Ideology) | 0% | 0% |
 | Ritual and ceremonial masks (Anomaly) | 0% | 0% |
@@ -35,12 +37,12 @@ Only the best covering on each person counts. A mask’s toxic resistance gives 
 
 ## How illness spreads
 
-In Mod settings, **How easily illness spreads** runs from **0%** (off) through **100%** (normal) to **200%** (double). Flu can spread for three days from onset, even before symptoms show. Plague can spread for two days from onset and only while visible. Full immunity ends spread sooner.
+In Mod settings, **How easily illness spreads** runs from **0%** (no new exposure rolls or contacts) through **100%** (normal) to **200%** (double). Flu can spread for three days from onset, even before symptoms show. Plague can spread for two days from onset and only while visible. Full immunity ends spread sooner.
 
 | Indoor contact at the normal setting | Flu | Plague |
 |---|---:|---:|
 | Talking | 2% | 1.25% |
-| Tending, feeding or carrying | 8% | 5% |
+| Tending, feeding a patient or carrying someone | 8% | 5% |
 | Surgery | 12% | 7.5% |
 | Sharing a bed | 16% | 10% |
 | Eating a sick cook’s meal | 6% | 3.75% |
@@ -60,13 +62,13 @@ In Mod settings, **How easily illness spreads** runs from **0%** (off) through *
 | 3 to 8 | 2 sick colonists |
 | 9 or more | One third sick, rounded down |
 
-The storyteller and other events can start above these limits. Their cases still count.
+Carried colonists count too. The storyteller and other events can start above these limits. Their cases still count.
 
 ## What stays the same
 
 Contact Tracing adds no new illnesses, items, cures or incidents. It does not spread illness outdoors, between animals, in caravans or just because two people walked past each other. Malaria, sleeping sickness, wound infections, gut worms and muscle parasites are unchanged. The letter covers contacts since the outbreak began. It cannot reconstruct earlier visits.
 
-If you remove the mod, the game keeps its illnesses and letters. The contact button disappears. Saving again drops the tracking data. Keep a backup before changing your mod list.
+If you remove the mod, the game keeps its illnesses and letters. The contact button disappears, but old letters may still tell you to click it. Saving again drops the tracking data. Keep a backup before changing your mod list.
 
 ## Add a mask with XML
 
