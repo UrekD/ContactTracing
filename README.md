@@ -1,6 +1,26 @@
 # Contact Tracing for RimWorld 1.7
 
+![Contact Tracing: find out who was exposed](docs/pictures/preview.jpg)
+
 Flu and plague can spread indoors. A doctor can catch flu while tending a patient, then pass it to someone else over dinner. The outbreak letter helps you find the people who were exposed, even if they stayed well.
+
+## Pictures
+
+![Eight people selected in several rooms after pressing the button in the letter](docs/pictures/contacts-selected.jpg)
+
+The button in the outbreak letter selects everyone who was recently exposed.
+
+![The Health tab of a sick colonist with the source of the illness](docs/pictures/who-passed-it-on.jpg)
+
+The Health tab shows who passed the illness on, how and on which day.
+
+![A masked doctor and four patients in the ward](docs/pictures/ward.jpg)
+
+Masks make close care safer for both sides.
+
+![A long table full of people at dinner](docs/pictures/dinner.jpg)
+
+One of them is already ill.
 
 ## Install
 
@@ -95,5 +115,7 @@ Both numbers run from 0 to 1. An explicit rating replaces the helmet rule, even 
 From this folder, use the .NET 10 SDK and set `RIMWORLD_DIR` to the RimWorld 1.7 install containing `Assembly-CSharp.dll` and `UnityStubs.dll`. Run `dotnet build Source/ContactTracing/ContactTracing.csproj -c Release`. The project copies the DLL to `Assemblies/`.
 
 For the automatic check, use a disposable profile with Harmony, Core and Contact Tracing, no autostart save, and both `-quicktest -tracing-test`. The game creates a ward, saves, reloads and checks the results. Look for `[ContactTracing:test] PASS` or `[ContactTracing:test] FAIL` in the log. A missing result also means failure. The check deletes its own save on success and exits.
+
+For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/name.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. [Captions](docs/pictures.md)
 
 [Play checks](TEST-PLAN.md) · [Design and tuning](DESIGN.md) · [MIT license](LICENSE)
