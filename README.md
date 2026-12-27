@@ -116,6 +116,6 @@ From this folder, use the .NET 10 SDK and set `RIMWORLD_DIR` to the RimWorld 1.7
 
 For the automatic check, use a disposable profile with Harmony, Core and Contact Tracing, no autostart save, and both `-quicktest -tracing-test`. The game creates a ward, saves, reloads and checks the results. Look for `[ContactTracing:test] PASS` or `[ContactTracing:test] FAIL` in the log. A missing result also means failure. The check deletes its own save on success and exits.
 
-For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/name.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. [Captions](docs/pictures.md)
+For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/<name>.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. [Captions](docs/pictures.md)
 
 [Play checks](TEST-PLAN.md) · [Design and tuning](DESIGN.md) · [MIT license](LICENSE)
