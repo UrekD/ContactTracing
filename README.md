@@ -84,6 +84,25 @@ In Mod settings, **How easily illness spreads** runs from **0%** (no new exposur
 
 Carried colonists count too. The storyteller and other events can start above these limits. Their cases still count.
 
+## How it differs from Contagion
+
+[Contagion](https://steamcommunity.com/sharedfiles/filedetails/?id=3739856426) by CheaterEater came first and is the bigger mod. Contact Tracing is a small one built around one question: who gave it to whom?
+
+| | Contagion | Contact Tracing |
+|---|---|---|
+| Flu and plague spread between people | yes | yes |
+| Malaria, sleeping sickness, gut worms, muscle parasites | yes | no, as in the base game |
+| Animals, corpses, insects, vomit and dirt | yes | no |
+| Spread outdoors | yes | no |
+| Time between infection and first symptoms | yes | no |
+| Decides by itself when an outbreak starts | if you want | no, the storyteller does |
+| The first letter says how the outbreak came in | yes | no |
+| Select everyone who was exposed | no | yes |
+| Health tab names who passed it on, how and when | no | yes |
+| Colonists put on masks by themselves in an outbreak | no | if you want |
+
+Pick Contagion if disease should be a big part of your game, animals included. Pick this one if you want outbreaks you can trace and stop. Don’t run both.
+
 ## What stays the same
 
 Contact Tracing adds no new illnesses, items, cures or incidents. It does not spread illness outdoors, between animals, in caravans or just because two people walked past each other. Malaria, sleeping sickness, wound infections, gut worms and muscle parasites are unchanged. The letter covers contacts since the outbreak began. It cannot reconstruct earlier visits.
@@ -117,5 +136,9 @@ From this folder, use the .NET 10 SDK and set `RIMWORLD_DIR` to the RimWorld 1.7
 For the automatic check, use a disposable profile with Harmony, Core and Contact Tracing, no autostart save, and both `-quicktest -tracing-test`. The game creates a ward, saves, reloads and checks the results. Look for `[ContactTracing:test] PASS` or `[ContactTracing:test] FAIL` in the log. A missing result also means failure. The check deletes its own save on success and exits.
 
 For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/<name>.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. [Captions](docs/pictures.md)
+
+## Thanks
+
+To CheaterEater for [Contagion](https://steamcommunity.com/sharedfiles/filedetails/?id=3739856426), which showed how good RimWorld is when illness spreads, and inspired this mod. The rules and code here are our own.
 
 [Play checks](TEST-PLAN.md) · [Design and tuning](DESIGN.md) · [MIT license](LICENSE)
