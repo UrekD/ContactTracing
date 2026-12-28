@@ -1,5 +1,8 @@
 # Contact Tracing for RimWorld 1.7
 
+> **AI-generated under human direction. Work in progress.** Tested in an automated in-game harness, not in long
+> campaigns. Use a copy of your save. [How it was made and tested](#how-it-was-made-and-tested).
+
 ![Contact Tracing: find out who was exposed](docs/pictures/preview.jpg)
 
 Flu and plague can spread indoors. A doctor can catch flu while tending a patient, then pass it to someone else over dinner. The outbreak letter helps you find the people who were exposed, even if they stayed well.
@@ -138,6 +141,12 @@ From this folder, use the .NET 10 SDK and set `RIMWORLD_DIR` to the RimWorld 1.7
 For the automatic check, use a disposable profile with Harmony, Core and Contact Tracing, no autostart save, and both `-quicktest -tracing-test`. The game creates a ward, saves, reloads and checks the results. Look for `[ContactTracing:test] PASS` or `[ContactTracing:test] FAIL` in the log. A missing result also means failure. The check deletes its own save on success and exits.
 
 For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/<name>.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. [Captions](docs/pictures.md)
+
+## How it was made and tested
+
+AI coding agents wrote this mod: the design, the code, the tests, the pictures and these texts. One person directed them, set the goals and decided what to publish. That person did not write the code by hand, and the code has not had a line-by-line human review. AI reviewers read the changes.
+
+The tests run the real game without a player. They check who catches what, masks, sickrooms, the outbreak letter, and saving and loading. They don’t replace long campaigns or other people’s mod lists, so please report what looks wrong. The larger mod by the same person was made the same way: [How Living World was made and tested](https://github.com/UrekD/LivingWorld/blob/main/docs/HOW-IT-WAS-MADE.md).
 
 ## Thanks
 
