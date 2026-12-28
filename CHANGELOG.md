@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.1]
+
+- The surgical mask and the scarf of Vanilla Apparel Expanded protect against illness.
+
 ## [0.1.0]
 
 First version, for RimWorld 1.7.

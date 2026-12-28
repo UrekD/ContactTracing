@@ -4,7 +4,7 @@
   <author>UrekD</author>
   <packageId>urekd.contacttracing</packageId>
   <url>https://github.com/UrekD/ContactTracing</url>
-  <modVersion>0.1.0</modVersion>
+  <modVersion>0.1.1</modVersion>
   <supportedVersions><li>1.7</li></supportedVersions>
   <modDependencies>
     <li>
@@ -13,7 +13,7 @@
       <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
     </li>
   </modDependencies>
-  <loadAfter><li>brrainz.harmony</li></loadAfter>
+  <loadAfter><li>VanillaExpanded.VAPPE</li><li>brrainz.harmony</li></loadAfter>
   <incompatibleWith><li>CheaterEater.Contagion</li></incompatibleWith>
   <description>Flu and plague can spread through close contact indoors. Open the outbreak letter to select recent contacts on the outbreak map. For infections spread by this mod, hover over the illness to see who passed it on. Use masks and separate sickrooms to slow the spread.</description>
 </ModMetaData>

@@ -189,6 +189,13 @@ internal static class AutoTest
             float expected = name is "Apparel_GasMask" or "Apparel_VacsuitHelmet" ? 0.8f : 0f;
             Expect(Masks.Reduction(def, true) == expected && Masks.Reduction(def, false) == expected, name);
         }
+        // Clothing of other mods, only when it is there (Patches).
+        foreach (var (name, wearer, others) in new[] { ("VAE_Headgear_SurgicalMask", 0.6f, 0.7f), ("VAE_Headgear_Scarf", 0.2f, 0.2f) })
+            if (DefDatabase<ThingDef>.GetNamedSilentFail(name) is { } def)
+            {
+                Log.Message($"[ContactTracing:test] {name} wearer={Masks.Reduction(def, false)} others={Masks.Reduction(def, true)}");
+                Expect(Masks.Reduction(def, false) == wearer && Masks.Reduction(def, true) == others, name);
+            }
 
         // Give just one side complete protection at a time. Leave the opposite
         // person bare so a reversed lookup cannot also pass.

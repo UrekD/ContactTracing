@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vanilla Apparel Expanded (VanillaExpanded.VAPPE). Nothing happens without that mod. -->
+<Patch>
+  <!-- Made to protect the patient: better for others than for the wearer. -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="VAE_Headgear_SurgicalMask"]</xpath>
+    <match Class="PatchOperationAddModExtension">
+      <xpath>Defs/ThingDef[defName="VAE_Headgear_SurgicalMask"]</xpath>
+      <value>
+        <li Class="ContactTracing.Mask">
+          <wearer>0.6</wearer>
+          <others>0.7</others>
+        </li>
+      </value>
+    </match>
+  </Operation>
+  <!-- Better than nothing. -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="VAE_Headgear_Scarf"]</xpath>
+    <match Class="PatchOperationAddModExtension">
+      <xpath>Defs/ThingDef[defName="VAE_Headgear_Scarf"]</xpath>
+      <value>
+        <li Class="ContactTracing.Mask">
+          <wearer>0.2</wearer>
+          <others>0.2</others>
+        </li>
+      </value>
+    </match>
+  </Operation>
+</Patch>

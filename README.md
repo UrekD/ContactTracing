@@ -49,6 +49,8 @@ On maps with vacuum, they won’t trade better vacuum protection for a mask. The
 | Face mask (Core) | 50% | 50% |
 | Gas mask (Biotech) | 80% | 80% |
 | Full armor helmet with toxic resistance, such as a vacsuit helmet | 80% | 80% |
+| Surgical mask ([Vanilla Apparel Expanded](https://steamcommunity.com/sharedfiles/filedetails/?id=1814987817)) | 60% | 70% |
+| Scarf (Vanilla Apparel Expanded) | 20% | 20% |
 | War mask (Core) | 0% | 0% |
 | Visage mask (Ideology) | 0% | 0% |
 | Ritual and ceremonial masks (Anomaly) | 0% | 0% |
