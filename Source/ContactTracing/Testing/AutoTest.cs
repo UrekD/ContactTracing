@@ -9,7 +9,7 @@ namespace ContactTracing.Testing;
 
 // Only a disposable quick game. Loading a save never arms this plan.
 [HarmonyPatch]
-internal static class AutoTest
+internal static partial class AutoTest
 {
     private enum Phase { Off, Create, Loading, Verify }
     private static Phase phase;
@@ -75,7 +75,9 @@ internal static class AutoTest
 
             string save = GenFilePaths.FilePathForSavedGame(saveName);
             // Keep an outbreak in progress for the check of a save without the mod.
-            if (GenCommandLine.TryGetCommandLineArg("tracing-keep", out string keep)) System.IO.File.Copy(save, keep, true);
+            if (GenCommandLine.TryGetCommandLineArg("tracing-keep", out string keep)
+                || GenCommandLine.TryGetCommandLineArg("tracing-keep-order", out keep))
+                System.IO.File.Copy(save, keep, true);
             System.IO.File.Delete(save);
             Log.Message("[ContactTracing:test] PASS");
         }
@@ -235,6 +237,142 @@ internal static class AutoTest
         Expect(bystander.mindState.nextApparelOptimizeTick == next, "put-down leaves apparel searches alone");
     }
 
+    private static readonly JobGiver_OptimizeApparel optimizer = new();
+
+    private static Job Choose(Pawn p)
+    {
+        p.mindState.nextApparelOptimizeTick = 0;
+        return optimizer.TryIssueJobPackage(p, default).Job;
+    }
+
+    // Run the game's actual wear/remove drivers. Skip the walk to the chosen
+    // store cell, leaving the pickup, reservations and placement to the driver.
+    private static void Dress(Pawn p, Job job, System.Action midway = null)
+    {
+        p.jobs.StartJob(job, JobCondition.InterruptForced, optimizer);
+        var driver = p.jobs.curDriver;
+        Expect(p.CurJob == job, "started requested clothing job");
+        if (driver is JobDriver_Wear && driver.CurToilIndex == 0)
+        {
+            p.pather.StopDead();
+            driver.Notify_PatherArrived();
+        }
+        for (int i = 0; i < 1000 && p.jobs.curDriver == driver; i++)
+        {
+            if (i == 5) midway?.Invoke();
+            if (p.pather.Moving)
+            {
+                // ClosestTouch lets the pawn stay beside the stockpile.
+                if (p.carryTracker.CarriedThing != null) p.Position = p.pather.Destination.Cell;
+                p.pather.StopDead();
+                driver.Notify_PatherArrived();
+            }
+            if (p.jobs.curDriver == driver) driver.DriverTickInterval(1);
+            if (p.jobs.curDriver == driver) driver.DriverTick();
+        }
+        Expect(p.jobs.curDriver != driver, $"clothing job stalled at {driver.CurToilIndex} {driver.CurToilString}");
+    }
+
+    private static void FetchMask(Pawn p, IntVec3 shelf)
+    {
+        var map = p.Map;
+        var store = new Zone_Stockpile(StorageSettingsPreset.DefaultStockpile, map.zoneManager);
+        map.zoneManager.RegisterZone(store);
+        store.AddCell(p.Position);
+        store.AddCell(shelf);
+        var helmet = (Apparel)ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("Apparel_PowerArmorHelmet"));
+        p.apparel.Wear(helmet);
+        var mask = (Apparel)ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("Apparel_ClothMask"), ThingDefOf.Cloth);
+        GenSpawn.Spawn(mask, shelf, map);
+        var job = Choose(p);
+        Expect(job?.def == JobDefOf.Wear && job.targetA.Thing == mask, "outbreak mask beats helmet");
+        Dress(p, job);
+        Expect(mask.Wearer == p && helmet.IsInValidStorage(), "patient exchanged helmet for mask, " +
+            $"mask on {mask.Wearer}, helmet at {helmet.PositionHeld}, patient at {p.Position} with " +
+            p.Position.GetThingList(map).ToStringSafeEnumerable());
+    }
+
+    private static void ReturnMask(Pawn p, Pawn other, Outbreak flu, Outbreak plague)
+    {
+        var map = p.Map;
+        var mask = p.apparel.WornApparel.Single(a => a.def.defName == "Apparel_ClothMask");
+        var helmet = (Apparel)map.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("Apparel_PowerArmorHelmet"))
+            .Single(t => t.IsInValidStorage());
+        // In the ticks since the reload a bare-headed colonist may have set out for the helmet, or
+        // a hauler for the one free cell of this stockpile. Vanilla leaves both to them, so free them.
+        var reserved = map.reservationManager;
+        var stock = helmet.Position.GetZone(map).Cells;
+        foreach (var claim in reserved.ReservationsReadOnly)
+            if (claim.Target.Thing == helmet || stock.Contains(claim.Target.Cell))
+                Log.Message($"[ContactTracing:test] {claim.Claimant} had reserved {claim.Target} for {claim.Job}");
+        foreach (var colonist in map.mapPawns.FreeColonistsSpawned) reserved.ReleaseAllClaimedBy(colonist);
+        Surveillance.Tick(map);
+        Masks.SetAutomatic(map, false);
+        bool Haul(Job j) => j?.def == JobDefOf.RemoveApparel && j.targetA.Thing == mask && j.haulDroppedApparel;
+        Expect(Haul(Choose(p)), "switch off after reload must haul the automatic mask");
+        Expect(Choose(other)?.def != JobDefOf.RemoveApparel, "leave a mask worn independently alone");
+        Masks.SetAutomatic(map, true);
+        // The operation and shared bed can have infected another colonist.
+        Log.Message($"[ContactTracing:test] ending {flu.Cases.Count} flu and {plague.Cases.Count} plague cases");
+        foreach (var c in flu.Cases.Values.ToList()) c.Patient.health.RemoveHediff(c.Illness);
+        Surveillance.Tick(map);
+        Expect(Surveillance.On(map).Single() == plague && Choose(p) == null,
+            "wait for plague too, even with helmet in storage");
+        foreach (var c in plague.Cases.Values.ToList()) c.Patient.health.RemoveHediff(c.Illness);
+        Surveillance.Tick(map);
+        Expect(Surveillance.On(map) == null, "ward has no more cases");
+        Expect(p.mindState.nextApparelOptimizeTick == 0, "last outbreak wakes recovered patient");
+        p.outfits.forcedHandler.SetForced(mask, true);
+        Expect(Choose(p) == null, "keep forced mask");
+        p.outfits.forcedHandler.SetForced(mask, false);
+        p.drafter.Drafted = true;
+        Expect(Choose(p) == null, "wait while drafted");
+        p.drafter.Drafted = false;
+        var required = new ApparelRequirement { bodyPartGroupsMatchAny = mask.def.apparel.bodyPartGroups,
+            requiredDefs = new() { mask.def } };
+        p.apparel.ActiveRequirementsForReading.Add(required);
+        Expect(Choose(p) == null, "keep required mask");
+        p.apparel.ActiveRequirementsForReading.Remove(required);
+        if (ModsConfig.BiotechActive)
+        {
+            map.gasGrid.SetDirect(p.Position, 0, 100, 0, 0);
+            Expect(Choose(p) == null, "keep mask in tox gas");
+            map.gasGrid.SetDirect(p.Position, 0, 0, 0, 0);
+        }
+        var pending = new JobDriver_RemoveApparel { pawn = p, job = Choose(p) };
+        Expect(Haul(pending.job), "safe to start removal");
+        AccessTools.Method(typeof(JobDriver_RemoveApparel), "MakeNewToils").Invoke(pending, null);
+        p.outfits.forcedHandler.SetForced(mask, true);
+        Expect(pending.globalFailConditions.Any(check => check() == JobCondition.Incompletable),
+            "respect a force order during removal");
+        p.outfits.forcedHandler.SetForced(mask, false);
+        p.Position = other.Position;
+        var remove = Choose(p);
+        Expect(Haul(remove), "last outbreak ends with a hauling job");
+        Dress(p, remove);
+        Expect(mask.IsInValidStorage(), $"mask carried back to storage, mask at {mask.PositionHeld} on {mask.Wearer}, " +
+            string.Join("; ", stock.Select(c => $"{c} holds {c.GetThingList(map).ToStringSafeEnumerable()}")));
+        helmet.SetForbidden(true);
+        Expect(Choose(p) == null, "do not immediately put the stored mask back on");
+        helmet.SetForbidden(false);
+        p.Position = mask.Position;
+        // The stored helmet is free for everyone. Vanilla looks again some hours later.
+        Expect(reserved.Reserve(other, JobMaker.MakeJob(JobDefOf.Wear, helmet), helmet) && Choose(p) == null,
+            "leave a helmet someone else has reserved");
+        int pause = p.mindState.nextApparelOptimizeTick - Find.TickManager.TicksGame;
+        Expect(pause is >= 6000 and <= 9000, "look for the helmet again within hours, not " + pause);
+        reserved.ReleaseAllForTarget(helmet);
+        var wear = Choose(p);
+        Expect(wear?.def == JobDefOf.Wear && wear.targetA.Thing == helmet,
+            $"vanilla wants the helmet back, got {wear}, current {p.CurJob}, stored {helmet.IsInValidStorage()}, " +
+            $"allowed {p.outfits.CurrentApparelPolicy.filter.Allows(helmet)}, forbidden {helmet.IsForbidden(p)}, " +
+            $"reachable {p.CanReserveAndReach(helmet, PathEndMode.OnCell, p.NormalMaxDanger())}, " +
+            $"gain {JobGiver_OptimizeApparel.ApparelScoreGain(p, helmet, p.apparel.WornApparel.Select(a => JobGiver_OptimizeApparel.ApparelScoreRaw(p, a)).ToList())}");
+        Dress(p, wear);
+        Expect(helmet.Wearer == p, "helmet back on");
+        Log.Message("[ContactTracing:test] mask returned to storage and helmet back on");
+    }
+
     private static void Ward(Map map)
     {
         var center = GenRadial.RadialCellsAround(map.Center, 60f, true).First(c =>
@@ -244,7 +382,12 @@ internal static class AutoTest
         foreach (var cell in area.EdgeCells)
             GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.Steel), cell, map);
         var cells = area.ContractedBy(1).Cells.ToArray();
-        foreach (var cell in cells) map.roofGrid.SetRoof(cell, RoofDefOf.RoofConstructed);
+        foreach (var cell in cells)
+        {
+            map.roofGrid.SetRoof(cell, RoofDefOf.RoofConstructed);
+            // Vanilla drops clothing beside a bush rather than on it, here outside the stockpile.
+            cell.GetPlant(map)?.Destroy();
+        }
         map.regionAndRoomUpdater.TryRebuildDirtyRegionsAndRooms();
         Expect(Outbreak.Indoors(center.GetRoom(map)), "ward enclosure");
         var people = new List<Pawn>();
@@ -366,6 +509,7 @@ internal static class AutoTest
             Expect(orphan.LetterId == -1, "discard a missing letter ID");
             Surveillance.On(map).Single(x => x.Def == illness.def).Contacts.Record(fourth);
             pendingId = fourth.thingIDNumber;
+            FetchMask(third, cells[1]);
         }
         finally { o.Rule.chance = oldChance; }
     }
@@ -421,6 +565,13 @@ internal static class AutoTest
             "first letter includes contacts from before the save");
         CheckOperation(flu, recovered, first);
         CheckBed(flu, center, recovered, cook);
+        CheckWardrobe(recovered, eater);
+        ReturnMask(recovered, first, flu, o);
+        Try("8 returned mask", () => CheckShelf(recovered));
+        Try("5 speech", () => CheckSpeech(first, recovered, eater));
+        Try("7 two illnesses in one meal", () => CheckPlate(cook, eater));
+        Expect(wrong.Count == 0, string.Join(" / ", wrong));
+        CheckIncidents(map);
     }
 
     private static void CheckBed(Outbreak flu, IntVec3 center, Pawn occupant, Pawn walker)

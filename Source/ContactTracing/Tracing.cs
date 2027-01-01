@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace ContactTracing;
@@ -99,6 +101,58 @@ internal sealed class Trace
         trace.lastContact ??= new();
     }
 
+    // Keep the worker's first pick. Vanilla still checks immunity and builds
+    // the letter and look targets from the people it actually made sick.
+    [HarmonyPostfix, HarmonyPatch(typeof(IncidentWorker_DiseaseHuman), "ActualVictims")]
+    private static void FirstPatients(IncidentWorker_DiseaseHuman __instance, IncidentParms parms,
+        ref IEnumerable<Pawn> __result)
+    {
+        if (!LimitIncident(__instance, parms.target)) return;
+        __result = ContactTracingMod.Options.Start == FirstCases.One ? __result.Take(1)
+            : Together(__instance, (Map)parms.target, __result);
+    }
+
+    private static readonly System.Func<IncidentWorker_Disease, IIncidentTarget, IEnumerable<Pawn>> candidates =
+        AccessTools.MethodDelegate<System.Func<IncidentWorker_Disease, IIncidentTarget, IEnumerable<Pawn>>>(
+            AccessTools.Method(typeof(IncidentWorker_Disease), "PotentialVictims"));
+
+    // 70% one, 22% two, 8% three, within a third of the colony. The others were near the first
+    // and have no protection, so that all of them fall ill and the letter names nobody else.
+    private static IEnumerable<Pawn> Together(IncidentWorker_Disease worker, Map map, IEnumerable<Pawn> picks)
+    {
+        if (picks.FirstOrDefault() is not { } first) yield break;
+        yield return first;
+        float roll = Rand.Value;
+        int others = Mathf.Min(roll < 0.7f ? 0 : roll < 0.92f ? 1 : 2,
+            map.mapPawns.ColonistsSpawnedCount / Mathf.Max(1, Rules.Tuning.colonistsPerCase) - 1);
+        if (others <= 0 || !Unprotected(first, worker.def)) yield break;
+        foreach (var p in candidates(worker, map).Where(p => p != first && Near(first, p) && Unprotected(p, worker.def))
+                     .InRandomOrder().Take(others)) yield return p;
+    }
+
+    internal static bool Unprotected(Pawn p, IncidentDef def) => Outbreak.Eligible(p, def)
+        && p.health.immunity.DiseaseContractChanceFactor(def.diseaseIncident) >= 1f;
+
+    // Their beds share a small room, or the game's own social log has them talking in the last day.
+    // The audience of a speech stands in one entry too, but its members only listened.
+    internal static bool Near(Pawn a, Pawn b)
+    {
+        var room = a.ownership?.OwnedBed?.GetRoom();
+        return Outbreak.Shared(room) && room == b.ownership?.OwnedBed?.GetRoom()
+            || Find.PlayLog.AllEntries.Any(e => e is PlayLogEntry_Interaction and not PlayLogEntry_InteractionWithMany
+                && e.Age <= GenDate.TicksPerDay && e.Concerns(a) && e.Concerns(b));
+    }
+
+    internal static bool LimitIncident(IncidentWorker worker, IIncidentTarget target)
+    {
+        var settings = ContactTracingMod.Options;
+        if (settings.Start == FirstCases.Game || settings.spread <= 0f || target is not Map { IsPlayerHome: true }) return false;
+        var def = worker.def;
+        return worker.GetType() == typeof(IncidentWorker_DiseaseHuman) && def?.modContentPack?.IsCoreMod == true
+            && def.defName is "Disease_Flu" or "Disease_Plague" && def.diseaseIncident != null
+            && Rules.Diseases.TryGetValue(def.diseaseIncident, out var rule) && rule.incident == def;
+    }
+
     // The disease worker passes the same LookTargets object to LetterMaker.
     // Reuse that letter even for an incident which seeded several cases.
     [HarmonyPostfix, HarmonyPatch(typeof(IncidentWorker), nameof(IncidentWorker.SendIncidentLetter))]
@@ -135,7 +189,8 @@ internal sealed partial class Outbreak
 
     internal void Announce()
     {
-        if (LetterId >= 0) return;
+        // A letter nobody receives would take the contacts with it. Until one may come, the map keeps them.
+        if (LetterId >= 0 || Demo.Silent) return;
         foreach (var c in Cases.Values)
         {
             if (!c.Illness.Visible) continue;

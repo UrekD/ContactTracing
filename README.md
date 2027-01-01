@@ -3,37 +3,72 @@
 > **AI-generated under human direction. Work in progress.** Tested in an automated in-game harness, not in long
 > campaigns. Use a copy of your save. [How it was made and tested](#how-it-was-made-and-tested).
 
-![Contact Tracing: find out who was exposed](docs/pictures/preview.jpg)
+![Contact Tracing: find out who was exposed](https://raw.githubusercontent.com/UrekD/ContactTracing/main/About/Preview.png)
 
 Flu and plague can spread indoors. A doctor can catch flu while tending a patient, then pass it to someone else over dinner. The outbreak letter helps you find the people who were exposed, even if they stayed well.
 
+**Want to see it first?** In the main menu: **Options → Mod options → Contact Tracing → Show me how it works**. [What you see there](#see-it-for-yourself)
+
 ## Pictures
 
-![Eight people selected in several rooms after pressing the button in the letter](docs/pictures/contacts-selected.jpg)
+![Eight people selected in several rooms after pressing the button in the letter](https://raw.githubusercontent.com/UrekD/ContactTracing/main/docs/pictures/contacts-selected.jpg)
 
 The button in the outbreak letter selects everyone who was recently exposed.
 
-![The Health tab of a sick colonist with the source of the illness](docs/pictures/who-passed-it-on.jpg)
+![The Health tab of a sick colonist with the source of the illness](https://raw.githubusercontent.com/UrekD/ContactTracing/main/docs/pictures/who-passed-it-on.jpg)
 
 The Health tab shows who passed the illness on, how and on which day.
 
-![A masked doctor and four patients in the ward](docs/pictures/ward.jpg)
+![A masked doctor and four patients in the ward](https://raw.githubusercontent.com/UrekD/ContactTracing/main/docs/pictures/ward.jpg)
 
 Masks make close care safer for both sides.
 
-![A long table full of people at dinner](docs/pictures/dinner.jpg)
+![A long table full of people at dinner](https://raw.githubusercontent.com/UrekD/ContactTracing/main/docs/pictures/dinner.jpg)
 
 One of them is already ill.
 
 ## Install
 
 1. Install [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077). No DLC is required.
-2. For a manual install, copy the built `ContactTracing` folder into RimWorld’s `Mods` folder. Check for `ContactTracing/About/About.xml` and `ContactTracing/Assemblies/ContactTracing.dll`.
+2. For a manual install, copy the `ContactTracing` folder from the release ZIP into RimWorld’s `Mods` folder. Check for `ContactTracing/About/About.xml` and `ContactTracing/Assemblies/ContactTracing.dll`.
 3. Enable **Contact Tracing** after Harmony, Core and your expansions. Restart RimWorld. Try it on a copy of your save first.
+
+**Moving from the GitHub version to Steam?** Disable or delete the local copy, so that only one is active. RimWorld keeps mod settings per folder, so the Steam version can start with fresh ones: spread at 100% and outbreaks at **Random**, even if you had set 0%. Restart, then check both in Mod options before you load your colony. The mask switch of each map is in the save and stays as it was.
 
 Use only one set of disease rules. **Contagion** (`CheaterEater.Contagion`) is incompatible. Other mods that spread flu or plague could also give people two chances to catch the same illness.
 
+## See it for yourself
+
+You don’t have to believe the numbers below. Open **Options → Mod options → Contact Tracing** in the main menu and press **Show me how it works**. No development mode and no command line.
+
+The game opens a small house on a map of its own, with real colonists. For each scene you see what the guide promises, what the mod says and what happens. **Start** lets the people do it themselves until somebody falls ill. **200 times** runs the same scene 200 times through the same code your colony uses, with new dice each time, and shows how many caught it and what chance alone would give. A count outside that range turns red. Chance alone does that in at most 1% of counts, so one red count proves nothing. Please report it if the same scene keeps turning red.
+
+**List of the single tries** shows what the counter counted, one line for each try: who met whom and how, the chance, and what came of it. You can copy the list and check it yourself. A count is dropped if the scene breaks, or if the spread setting or the predicted chance changes on the way.
+
+| Scene | What it shows |
+|---|---|
+| A night in one bedroom | eight hours in the same room. As a control, a wall and a closed door between: the game keeps the rooms apart |
+| Sharing a bed | one lies down beside the other, the highest chance in the table below |
+| Talking | ten chats up close. As a control, eleven steps apart: the game allows no chat |
+| Caring for a patient | nobody masked, the carer masked, both masked |
+| A meal from an ill cook | cook without and with a mask |
+| Recovered and protected | the carer had the flu 1, 10 or 20 days ago |
+| Who had it from whom | what happened, beside what the Health tab says |
+| Your own test | your choice of illness, distance, hours, door and masks, or move people by hand. One switch turns the mod’s rules off |
+
+It never touches your colonies and never saves a game by itself. If you change how easily illness spreads there, your own setting comes back when you leave. RimWorld itself may still store its options and tutorial progress, as it does in any game. **Back to the main menu** ends it.
+
 ## When someone gets sick
+
+**How flu and plague start** in Mod options decides who falls ill when the event strikes a home map:
+
+| Choice | Who falls ill at the start |
+|---|---|
+| One person | RimWorld’s first pick |
+| Random (default) | up to three people: a draw of one (70%), two (22%) or three (8%). With fewer than six colonists always one, with fewer than nine at most two. The second and third have a bed in the same room of up to 80 cells as the first, or talked with them in the last day. If nobody fits, it stays at one |
+| As in the game | RimWorld’s usual draw: about 20–50% of your colonists and prisoners at once |
+
+These are the people picked. RimWorld then checks immunity, so fewer can fall ill, or nobody. At 0% spread, and for caravans, RimWorld handles the event as usual.
 
 - **Open the outbreak letter.** Choose **Select recent contacts** to highlight people exposed on the outbreak map in the last two days. The letter stays in History while the outbreak lasts.
 - **Check Health.** Hover over the illness to see who passed it on, how and on which day. The first patient and anyone who caught it outside these rules will have an unknown source.
@@ -45,7 +80,11 @@ Visitors, Hospitality guests, prisoners and slaves can catch and pass on illness
 
 Click the face mask in the map controls to turn on **Wear masks during an outbreak**. Each map remembers its own choice. The setting starts off. Free colonists assigned to Doctor work and those who are sick will favour masks in storage when choosing clothes. Allow masks in their outfits. They won’t leave bed or interrupt treatment to fetch one. You can also order someone to wear a mask yourself.
 
-On maps with vacuum, they won’t trade better vacuum protection for a mask. They’ll skip a mask if the swap would break a clothing requirement they already meet. While drafted or with enemies on the map, they won’t swap an armor helmet for a cloth mask.
+When the last outbreak on this map ends or you turn the switch off, they try to return the masks they fetched by themselves to storage as soon as it’s safe. For a day after that nobody puts a returned mask on again without a reason. Then it is ordinary clothing. Masks you ordered them to wear stay on, and so do masks fetched with version 0.1.1. A helmet they took off for the mask lies in storage or on the floor meanwhile, and someone else can take it. Order them to wear what they should keep.
+
+Keep one mask for each doctor and patient in a stockpile or on a shelf. A doctor may start work before fetching a mask, so check that both are wearing theirs before the first treatment.
+
+On maps with vacuum, they won’t trade better vacuum protection for a mask. They’ll skip a mask if the swap would break a clothing requirement they already meet. While drafted or with enemies on the map, they won’t swap an armor helmet for a mask that is not armor. If that happens on the way to the mask, or the mask is no longer wanted, they leave it and keep the helmet.
 
 | Clothing | Less chance of catching it | Less chance of passing it on |
 |---|---:|---:|
@@ -70,10 +109,12 @@ In Mod settings, **How easily illness spreads** runs from **0%** (no new exposur
 | Tending, feeding a patient or carrying someone | 8% | 5% |
 | Surgery | 12% | 7.5% |
 | Sharing a bed | 16% | 10% |
-| Eating a sick cook’s meal | 6% | 3.75% |
+| Eating food from a sick cook, per meal | 6% | 3.75% |
 | Sharing a room for an hour | 1% | 0.625% |
 
 **Meals** can pass illness from cook to eater when both cooking and eating happen indoors. The cook’s mask counts when cooking and the eater’s when eating. If the cook leaves the map, the risk stops. It can return if they come back while still infectious with the same illness. Once they recover, even leftovers are safe from that illness.
+
+Eating 16 pieces of pemmican at one sitting carries the same risk as eating one simple meal from the same cook. If several cooks with the same illness made the pieces, only the highest chance counts. Flu and plague each get their own chance, in a simple meal as in pemmican.
 
 **Rooms** must have a complete roof, closed doors and at most 80 cells. Once an hour, the game checks who shared the room at both ends of the hour. Everyone exposed is traced. Only one of them can catch each disease through that room that hour.
 
@@ -132,15 +173,17 @@ Load the patch after Contact Tracing (`urekd.contacttracing`) and the clothing m
 </Patch>
 ```
 
-Both numbers run from 0 to 1. An explicit rating replaces the helmet rule, even at zero. To add a whole-body disease, put [a Transmission entry](DESIGN.md#extending-the-rules) in its `HediffDef`. The [rules file](Defs/ContactTracing.xml) sets the contact chances and limits.
+Both numbers run from 0 to 1. An explicit rating replaces the helmet rule, even at zero. To add a whole-body disease, put [a Transmission entry](https://github.com/UrekD/ContactTracing/blob/main/DESIGN.md#extending-the-rules) in its `HediffDef`. The [rules file](Defs/ContactTracing.xml) sets the contact chances and limits.
 
 ## Build and check
 
-From this folder, use the .NET 10 SDK and set `RIMWORLD_DIR` to the RimWorld 1.7 install containing `Assembly-CSharp.dll` and `UnityStubs.dll`. Run `dotnet build Source/ContactTracing/ContactTracing.csproj -c Release`. The project copies the DLL to `Assemblies/`.
+From this folder, use the .NET 10 SDK and set `RIMWORLD_DIR` to the RimWorld 1.7 install containing `Assembly-CSharp.dll` and `UnityStubs.dll`. Run `dotnet build Source/ContactTracing/ContactTracing.csproj -c Release`. The project copies two DLLs to `Assemblies/`: `ContactTracing.dll`, the mod, and `ContactTracingTests.dll`, the automatic checks below. The release ZIP holds only the mod, so the switches below do nothing there. `-p:Tests=false` builds only the mod.
 
 For the automatic check, use a disposable profile with Harmony, Core and Contact Tracing, no autostart save, and both `-quicktest -tracing-test`. The game creates a ward, saves, reloads and checks the results. Look for `[ContactTracing:test] PASS` or `[ContactTracing:test] FAIL` in the log. A missing result also means failure. The check deletes its own save on success and exits.
 
-For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/<name>.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. [Captions](docs/pictures.md)
+With `-tracing-demo` in place of both, the game starts at the main menu instead and plays the whole demonstration: every scene ten times 200 times, the free room, a broken wall, a saved demonstration and a normal game after it.
+
+For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/<name>.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. Without `-quicktest`, `-tracing-tour` holds four scenes of the demonstration in the same way. [Captions](https://github.com/UrekD/ContactTracing/blob/main/docs/pictures.md)
 
 ## How it was made and tested
 
@@ -152,4 +195,4 @@ The tests run the real game without a player. They check who catches what, masks
 
 To CheaterEater for [Contagion](https://steamcommunity.com/sharedfiles/filedetails/?id=3739856426), which showed how good RimWorld is when illness spreads, and inspired this mod. The rules and code here are our own.
 
-[Play checks](TEST-PLAN.md) · [Design and tuning](DESIGN.md) · [MIT license](LICENSE)
+[Play checks](https://github.com/UrekD/ContactTracing/blob/main/TEST-PLAN.md) · [Design and tuning](https://github.com/UrekD/ContactTracing/blob/main/DESIGN.md) · [MIT license](LICENSE)

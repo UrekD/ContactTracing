@@ -20,6 +20,24 @@
     <ManagedDir>$(RimWorldDir)</ManagedDir>
   </PropertyGroup>
 
+  <!-- Two builds from this folder. ContactTracing.dll is what players get, without Testing/. Every build then adds
+       ContactTracingTests.dll beside it, which is never packed, so that the tests play with the very DLL of the release.
+       -p:Tests=false builds the first alone. -->
+  <PropertyGroup Condition="'$(Tests)' == 'true'">
+    <AssemblyName>ContactTracingTests</AssemblyName>
+    <OutputPath>bin/Tests</OutputPath>
+    <IntermediateOutputPath>obj/Tests/</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Tests)' == 'true'">
+    <Compile Remove="**/*.cs" />
+    <Compile Include="Testing/**/*.cs" />
+    <Reference Include="ContactTracing"><HintPath>bin/Release/ContactTracing.dll</HintPath><Private>False</Private></Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(Tests)' != 'true'">
+    <Compile Remove="Testing/**/*.cs" />
+    <InternalsVisibleTo Include="ContactTracingTests" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Compile-time only: at runtime the Harmony mod (brrainz.harmony) provides 0Harmony.dll. -->
     <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.3" ExcludeAssets="runtime" />
@@ -32,6 +50,10 @@
   </ItemGroup>
 
   <Target Name="CopyToAssemblies" AfterTargets="Build">
-    <Copy SourceFiles="$(OutputPath)/ContactTracing.dll" DestinationFolder="$(ProjectDir)../../Assemblies/" />
+    <Copy SourceFiles="$(OutputPath)/$(AssemblyName).dll" DestinationFolder="$(ProjectDir)../../Assemblies/" />
+  </Target>
+
+  <Target Name="BuildTests" AfterTargets="CopyToAssemblies" Condition="'$(Tests)' == ''">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="Tests=true" />
   </Target>
 </Project>

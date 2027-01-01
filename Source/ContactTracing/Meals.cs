@@ -77,12 +77,20 @@ internal sealed class Meals : ThingComp
         var list = Surveillance.On(ingester.Map);
         var room = ingester.GetRoom();
         if (list == null || !Outbreak.Indoors(room)) return;
-        for (int i = 0; i < portions.Count; i += Width)
-            if (portions[i] < numTaken)
-                foreach (var o in list)
-                    if (o.ById.TryGetValue(portions[i + 1], out var c))
-                        o.Expose(c, ingester, Act.Meal, room,
-                            cookProtection: System.BitConverter.Int32BitsToSingle(portions[i + 2]));
+        // One piece or a handful: trace every cook, but roll only the highest chance of each disease.
+        foreach (var o in list)
+        {
+            (Case cook, float mask, float chance) best = default;
+            for (int i = 0; i < portions.Count; i += Width)
+            {
+                if (portions[i] >= numTaken || !o.ById.TryGetValue(portions[i + 1], out var c)) continue;
+                float mask = System.BitConverter.Int32BitsToSingle(portions[i + 2]);
+                if (c == best.cook && mask >= best.mask || !o.RecordContact(c, ingester)) continue;
+                float chance = o.Chance(c, ingester, Act.Meal, room, cookProtection: mask);
+                if (best.cook == null || chance > best.chance) best = (c, mask, chance);
+            }
+            if (best.cook != null) o.Roll(best.cook, ingester, Act.Meal, best.chance);
+        }
     }
 
     public override void PostExposeData()

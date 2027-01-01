@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <ContactTracing_WearMasks>Wear masks during an outbreak\n\nOn this map, doctors and sick colonists will look for masks in storage when they change clothes. Their outfit must allow masks.</ContactTracing_WearMasks>
+  <ContactTracing_WearMasks>Wear masks during an outbreak\n\nDoctors and sick colonists on this map favour masks when choosing clothes if their outfits allow them. When the last outbreak on this map ends or you turn this off, they try to return the masks they fetched by themselves as soon as it’s safe.\n\nKeep one mask for each doctor and patient in a stockpile or on a shelf. A doctor may start work before fetching a mask, so check that both are wearing theirs before the first treatment.</ContactTracing_WearMasks>
   <ContactTracing_Spread>How easily illness spreads</ContactTracing_Spread>
+  <ContactTracing_Start>How flu and plague start</ContactTracing_Start>
+  <ContactTracing_StartTip>Who falls ill when the event strikes a home map. Others can catch it from them through contact.\n\nCaravans and animals are unaffected. At 0% spread, RimWorld handles the whole event as usual.</ContactTracing_StartTip>
+  <ContactTracing_StartOne>One person</ContactTracing_StartOne>
+  <ContactTracing_StartOneTip>Only the first person RimWorld picks can fall ill. Immunity can still protect them.</ContactTracing_StartOneTip>
+  <ContactTracing_StartRandom>Random: usually one, sometimes two or three</ContactTracing_StartRandom>
+  <ContactTracing_StartRandomTip>Up to three people: about 7 times in 10 one, otherwise two or, rarely, three. With fewer than six colonists always one, with fewer than nine at most two.\n\nThe second and third have a bed in the same small room as the first or talked with them in the last day. If nobody fits, it stays at one. Immunity can still protect them.</ContactTracing_StartRandomTip>
+  <ContactTracing_StartGame>As in the game</ContactTracing_StartGame>
+  <ContactTracing_StartGameTip>RimWorld picks about 20–50% of your colonists and prisoners at once. Immunity can protect some of them.</ContactTracing_StartGameTip>
   <ContactTracing_Outbreak>{0} outbreak</ContactTracing_Outbreak>
   <ContactTracing_First>{0} has {1}.</ContactTracing_First>
   <ContactTracing_Next>Give patients a separate sickroom and have them and their carers wear masks.\n\nChoose Select recent contacts to find people exposed in the last {0} days. Check their Health tab for symptoms. You can reopen this letter from History.</ContactTracing_Next>
@@ -17,4 +25,123 @@
   <ContactTracing_Bed>Caught from {0} while sharing a bed (day {1}).</ContactTracing_Bed>
   <ContactTracing_Meal>Caught from a meal cooked by {0} (day {1}).</ContactTracing_Meal>
   <ContactTracing_Room>Caught from {0} in a shared room (day {1}).</ContactTracing_Room>
+  <ContactTracing_DemoStart>Show me how it works</ContactTracing_DemoStart>
+  <ContactTracing_DemoFromMenu>Show me how it works: start this from the main menu. It opens a small map of its own and never touches your colony.</ContactTracing_DemoFromMenu>
+  <ContactTracing_DemoSettings>You are in the demonstration. What you change here counts only until you leave it.</ContactTracing_DemoSettings>
+  <ContactTracing_Demo_Name>Contact Tracing house</ContactTracing_Demo_Name>
+  <ContactTracing_Demo_Title>See it for yourself</ContactTracing_Demo_Title>
+  <ContactTracing_Demo_Welcome>Real colonists on a small map of their own. Pick a room, press Start and watch. 200 times runs the same scene again and again and counts.</ContactTracing_Demo_Welcome>
+  <ContactTracing_Demo_Night>A night in one bedroom</ContactTracing_Demo_Night>
+  <ContactTracing_Demo_Night_Text>Ann has the flu. Ben is well. They sleep for eight hours.</ContactTracing_Demo_Night_Text>
+  <ContactTracing_Demo_Night_Same>In the same room (1% for each hour)</ContactTracing_Demo_Night_Same>
+  <ContactTracing_Demo_Night_Wall>Control: Ben next door, door closed. The game itself keeps the two rooms apart</ContactTracing_Demo_Night_Wall>
+  <ContactTracing_Demo_Bed>Sharing a bed</ContactTracing_Demo_Bed>
+  <ContactTracing_Demo_Bed_Text>Ann has the flu and lies in a double bed. Ben is well and gets in. The chance counts once, when Ben lies down, not for each hour. No other contact in the guide is as risky.</ContactTracing_Demo_Bed_Text>
+  <ContactTracing_Demo_Bed_Beside>Ben lies down beside Ann</ContactTracing_Demo_Bed_Beside>
+  <ContactTracing_Demo_Talking>Talking</ContactTracing_Demo_Talking>
+  <ContactTracing_Demo_Talking_Text>Gil has the flu and chats with Hana ten times. The hall is large, so only the talking counts.</ContactTracing_Demo_Talking_Text>
+  <ContactTracing_Demo_Talking_Near>Two steps apart (2% for each chat)</ContactTracing_Demo_Talking_Near>
+  <ContactTracing_Demo_Talking_Far>Control: eleven steps apart. The game allows no chat, so nothing can pass</ContactTracing_Demo_Talking_Far>
+  <ContactTracing_Demo_Care>Caring for a patient</ContactTracing_Demo_Care>
+  <ContactTracing_Demo_Care_Text>Dan has the flu. Cara, who never learned medicine, tends Dan once. A skilled doctor runs a smaller risk. The sickroom is cleaned before each start. Dirt does not change the chance here, but a floor cleaner than wood lowers it.</ContactTracing_Demo_Care_Text>
+  <ContactTracing_Demo_Care_Bare>Nobody wears a mask</ContactTracing_Demo_Care_Bare>
+  <ContactTracing_Demo_Care_Carer>Cara wears a cloth mask</ContactTracing_Demo_Care_Carer>
+  <ContactTracing_Demo_Care_Both>Both wear a cloth mask</ContactTracing_Demo_Care_Both>
+  <ContactTracing_Demo_Supper>A meal from an ill cook</ContactTracing_Demo_Supper>
+  <ContactTracing_Demo_Supper_Text>Finn has the flu and cooks one meal. Eve eats it in the dining room. The chance is per meal. Even 16 pieces of pemmican eaten at one sitting count as one meal.</ContactTracing_Demo_Supper_Text>
+  <ContactTracing_Demo_Supper_Bare>Finn cooks without a mask</ContactTracing_Demo_Supper_Bare>
+  <ContactTracing_Demo_Supper_Cook>Finn wears a cloth mask</ContactTracing_Demo_Supper_Cook>
+  <ContactTracing_Demo_Recovered>Recovered and protected</ContactTracing_Demo_Recovered>
+  <ContactTracing_Demo_Recovered_Text>Lea has had the flu and now tends Kai, who has it today. Nobody wears a mask.</ContactTracing_Demo_Recovered_Text>
+  <ContactTracing_Demo_Recovered_One>Lea recovered 1 day ago</ContactTracing_Demo_Recovered_One>
+  <ContactTracing_Demo_Recovered_Ten>Lea recovered 10 days ago</ContactTracing_Demo_Recovered_Ten>
+  <ContactTracing_Demo_Recovered_Twenty>Lea recovered 20 days ago</ContactTracing_Demo_Recovered_Twenty>
+  <ContactTracing_Demo_Chain>Who had it from whom</ContactTracing_Demo_Chain>
+  <ContactTracing_Demo_Chain_Text>Four people draw lots. One is ill and talks to the second until the second falls ill, then the second talks to the third. The fourth meets nobody who is ill. We write down what happens and compare it with what the mod says in the Health tab.</ContactTracing_Demo_Chain_Text>
+  <ContactTracing_Demo_Chain_Named>The mod should name the right person every time, and nobody for the first one.</ContactTracing_Demo_Chain_Named>
+  <ContactTracing_Demo_Free>Your own test</ContactTracing_Demo_Free>
+  <ContactTracing_Demo_Free_Text>Max is ill, Nora is well. Set it up here, or do it by hand: take a mask from the shelf, drop it, forbid a door, walk Nora away. The chance below follows what is really there.</ContactTracing_Demo_Free_Text>
+  <ContactTracing_Demo_Free_Own>The room as it stands now</ContactTracing_Demo_Free_Own>
+  <ContactTracing_Demo_Guide>The guide says {0}.</ContactTracing_Demo_Guide>
+  <ContactTracing_Demo_Mod>The mod says {0} here.</ContactTracing_Demo_Mod>
+  <ContactTracing_Demo_Differs>These two should be the same.</ContactTracing_Demo_Differs>
+  <ContactTracing_Demo_Counting>{0} infections in {1} of {2}</ContactTracing_Demo_Counting>
+  <ContactTracing_Demo_Got>Promised {3}. Got {0} of {1} = {2}. Chance alone gives {4} to {5}.</ContactTracing_Demo_Got>
+  <ContactTracing_Demo_CountingChain>{0} right in {1} of {2}</ContactTracing_Demo_CountingChain>
+  <ContactTracing_Demo_Right>{3} chains: the mod was right in {0} and wrong in {1}. {2} came to no end, because not everybody caught it.</ContactTracing_Demo_Right>
+  <ContactTracing_Demo_Wrong>The mod should never be wrong here: please tell us.</ContactTracing_Demo_Wrong>
+  <ContactTracing_Demo_Zero>How easily illness spreads is set to 0%, so nobody catches anything and there is nobody to name.</ContactTracing_Demo_Zero>
+  <ContactTracing_Demo_Outside>This is outside the range. Chance alone does that in at most 1 of 100 counts. If this scene keeps doing it, please tell us.</ContactTracing_Demo_Outside>
+  <ContactTracing_Demo_Start>Start</ContactTracing_Demo_Start>
+  <ContactTracing_Demo_Stop>Stop</ContactTracing_Demo_Stop>
+  <ContactTracing_Demo_Again>Again</ContactTracing_Demo_Again>
+  <ContactTracing_Demo_Many>200 times</ContactTracing_Demo_Many>
+  <ContactTracing_Demo_Skip>Skip to the first infection</ContactTracing_Demo_Skip>
+  <ContactTracing_Demo_Tries>List of the single tries ({0})</ContactTracing_Demo_Tries>
+  <ContactTracing_Demo_Copy>Copy the list</ContactTracing_Demo_Copy>
+  <ContactTracing_Demo_Copied>{0} tries copied. Paste them wherever you like.</ContactTracing_Demo_Copied>
+  <ContactTracing_Demo_TryHeader>Contact Tracing {0} | {1} | {2} | {3}</ContactTracing_Demo_TryHeader>
+  <ContactTracing_Demo_TryTotals>How easily illness spreads: {0} | tries: {1} | {2}</ContactTracing_Demo_TryTotals>
+  <ContactTracing_Demo_TryContact>{0} to {1}, {2}, {3} x {4}</ContactTracing_Demo_TryContact>
+  <ContactTracing_Demo_TryNone>no contact that counts</ContactTracing_Demo_TryNone>
+  <ContactTracing_Demo_TryChance>chance {0}</ContactTracing_Demo_TryChance>
+  <ContactTracing_Demo_ByTalk>talking</ContactTracing_Demo_ByTalk>
+  <ContactTracing_Demo_ByTend>care</ContactTracing_Demo_ByTend>
+  <ContactTracing_Demo_BySurgery>surgery</ContactTracing_Demo_BySurgery>
+  <ContactTracing_Demo_ByFeed>feeding</ContactTracing_Demo_ByFeed>
+  <ContactTracing_Demo_ByCarry>carrying</ContactTracing_Demo_ByCarry>
+  <ContactTracing_Demo_ByBed>shared bed</ContactTracing_Demo_ByBed>
+  <ContactTracing_Demo_ByMeal>cooked meal</ContactTracing_Demo_ByMeal>
+  <ContactTracing_Demo_ByRoom>shared room</ContactTracing_Demo_ByRoom>
+  <ContactTracing_Demo_EndedWell>{0} stayed well</ContactTracing_Demo_EndedWell>
+  <ContactTracing_Demo_EndedCaught>{0} caught it</ContactTracing_Demo_EndedCaught>
+  <ContactTracing_Demo_EndedOdd>{0} caught it, but the Health tab does not fit</ContactTracing_Demo_EndedOdd>
+  <ContactTracing_Demo_EndedRight>named correctly</ContactTracing_Demo_EndedRight>
+  <ContactTracing_Demo_EndedWrong>named wrongly</ContactTracing_Demo_EndedWrong>
+  <ContactTracing_Demo_EndedOpen>came to no end</ContactTracing_Demo_EndedOpen>
+  <ContactTracing_Demo_EndedNone>stopped, does not count</ContactTracing_Demo_EndedNone>
+  <ContactTracing_Demo_Watching>Try {0}. The scene restarts until somebody catches it. The fastest speed runs as fast as your computer allows.</ContactTracing_Demo_Watching>
+  <ContactTracing_Demo_Skipping>Try {0}</ContactTracing_Demo_Skipping>
+  <ContactTracing_Demo_Found>{0} has caught it: {1}, on try {2}. The Health tab says: {3}</ContactTracing_Demo_Found>
+  <ContactTracing_Demo_Fault>That should not have happened. The mod is wrong here: please tell us.</ContactTracing_Demo_Fault>
+  <ContactTracing_Demo_Nobody>It is over and {0} is still well.</ContactTracing_Demo_Nobody>
+  <ContactTracing_Demo_Missing>Something this scene needs was missing and has been put back. Press Start.</ContactTracing_Demo_Missing>
+  <ContactTracing_Demo_Meddled>Somebody fell ill or got well by something outside this scene, so this try says nothing. Press Start.</ContactTracing_Demo_Meddled>
+  <ContactTracing_Demo_Drafted>{0} is drafted, so the scene cannot go on. Press Start to put everybody back in place.</ContactTracing_Demo_Drafted>
+  <ContactTracing_Demo_Stuck>The scene got stuck: somebody or something was not where it should be. This try does not count. Press Start.</ContactTracing_Demo_Stuck>
+  <ContactTracing_Demo_Broken>This scene ran into an error and has ended. It does not count. The other scenes still work. The error is in the game's log: please send it to us.</ContactTracing_Demo_Broken>
+  <ContactTracing_Demo_Changed>Something changed on the way, so not every repetition would have had the same chance. This count was dropped. Start it again.</ContactTracing_Demo_Changed>
+  <ContactTracing_Demo_Meanwhile>{0} has caught it in the meantime. Press Start to begin anew.</ContactTracing_Demo_Meanwhile>
+  <ContactTracing_Demo_Truth>What happened: {0} had it from {1}. The mod says: {2}</ContactTracing_Demo_Truth>
+  <ContactTracing_Demo_Here>{0} steps apart. Chance per hour in this room: {1}. Per chat: {2}.</ContactTracing_Demo_Here>
+  <ContactTracing_Demo_Airing>An open door airs the room, so only talking counts.</ContactTracing_Demo_Airing>
+  <ContactTracing_Demo_Apart>Steps apart: {0}</ContactTracing_Demo_Apart>
+  <ContactTracing_Demo_Hours>Hours: {0}</ContactTracing_Demo_Hours>
+  <ContactTracing_Demo_Door>Door in the middle open</ContactTracing_Demo_Door>
+  <ContactTracing_Demo_Door_Tip>From seven steps on, the two stand on different sides of this door.</ContactTracing_Demo_Door_Tip>
+  <ContactTracing_Demo_MaskIll>Max wears a mask</ContactTracing_Demo_MaskIll>
+  <ContactTracing_Demo_MaskIll_Tip>A cloth mask on the one who is ill.</ContactTracing_Demo_MaskIll_Tip>
+  <ContactTracing_Demo_MaskWell>Nora wears a mask</ContactTracing_Demo_MaskWell>
+  <ContactTracing_Demo_MaskWell_Tip>A cloth mask on the one who is well.</ContactTracing_Demo_MaskWell_Tip>
+  <ContactTracing_Demo_Chat>They chat once an hour</ContactTracing_Demo_Chat>
+  <ContactTracing_Demo_Chat_Tip>Only when they are close enough and see each other, as always in the game.</ContactTracing_Demo_Chat_Tip>
+  <ContactTracing_Demo_Plain>Without the mod's rules</ContactTracing_Demo_Plain>
+  <ContactTracing_Demo_Plain_Tip>Sets How easily illness spreads to zero. In the plain game nobody catches the flu from another person.</ContactTracing_Demo_Plain_Tip>
+  <ContactTracing_Demo_Strength>How easily illness spreads is set to {0}. The guide speaks of 100%.</ContactTracing_Demo_Strength>
+  <ContactTracing_Demo_Notes>People keep to their places here. Draft one or give an order with a right click to move them. They stay fed, and the demonstration keeps flu and plague in check. Flu and plague show at once, so there is no scene with a hidden carrier.
+
+The demonstration never saves by itself. If you save it, the saved game goes on as an ordinary small colony without this window.</ContactTracing_Demo_Notes>
+  <ContactTracing_Demo_Check>Do not take our word for it. In any colony the Health tab says who had it from whom. In development mode the game's own Add hediff makes anyone ill. How easily illness spreads is in the mod's settings. The source code is at {0}</ContactTracing_Demo_Check>
+  <ContactTracing_Demo_Menu>Back to the main menu</ContactTracing_Demo_Menu>
+  <ContactTracing_Demo_Stopped>The demonstration ran into an error and has stopped. Your colonies are not affected.</ContactTracing_Demo_Stopped>
+  <ContactTracing_Demo_Ill>Ill: {0}</ContactTracing_Demo_Ill>
+  <ContactTracing_Demo_RoomBedroom>Bedroom</ContactTracing_Demo_RoomBedroom>
+  <ContactTracing_Demo_RoomNextRoom>Next door</ContactTracing_Demo_RoomNextRoom>
+  <ContactTracing_Demo_RoomSickroom>Sickroom</ContactTracing_Demo_RoomSickroom>
+  <ContactTracing_Demo_RoomKitchen>Kitchen</ContactTracing_Demo_RoomKitchen>
+  <ContactTracing_Demo_RoomDining>Dining room</ContactTracing_Demo_RoomDining>
+  <ContactTracing_Demo_RoomHall>Hall</ContactTracing_Demo_RoomHall>
+  <ContactTracing_Demo_RoomGuests>Second sickroom</ContactTracing_Demo_RoomGuests>
+  <ContactTracing_Demo_RoomFree>Your own test</ContactTracing_Demo_RoomFree>
+  <ContactTracing_Demo_RoomFreeNext>Your own test, other side</ContactTracing_Demo_RoomFreeNext>
 </LanguageData>

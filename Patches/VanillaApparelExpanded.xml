@@ -21,6 +21,7 @@
       <xpath>Defs/ThingDef[defName="VAE_Headgear_Scarf"]</xpath>
       <value>
         <li Class="ContactTracing.Mask">
+          <returnAfterOutbreak>false</returnAfterOutbreak>
           <wearer>0.2</wearer>
           <others>0.2</others>
         </li>

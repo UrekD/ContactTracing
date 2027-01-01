@@ -46,6 +46,15 @@ internal sealed class Case : HediffComp
             dates[Illness.def.defName] = Find.TickManager.TicksGame + Rules.Tuning.immuneDays * GenDate.TicksPerDay;
     }
 
+    // Only the demonstration lets days go by for one person.
+    internal static void Pass(Pawn p, int ticks)
+    {
+        if (!protectedUntil.TryGetValue(p, out var dates)) return;
+        foreach (string def in new List<string>(dates.Keys)) dates[def] -= ticks;
+    }
+
+    internal static void Unprotect(Pawn p) => protectedUntil.Remove(p);
+
     public override void CompExposeData()
     {
         Scribe_Values.Look(ref Passed, "ContactTracingPassed");
@@ -105,12 +114,14 @@ internal sealed partial class Outbreak
     internal static bool Indoors(Room room) =>
         room != null && room.ProperRoom && !room.IsDoorway && !room.UsesOutdoorTemperature;
 
-    internal bool Eligible(Pawn target) =>
-        Person(target) && Rule.incident.diseaseDevelopmentStage.Has(target.DevelopmentalStage)
-        && !(target.ageTracker.CurLifeStage == LifeStageDefOf.HumanlikeBaby && Find.Storyteller.difficulty.babiesAreHealthy)
-        && !target.health.hediffSet.HasHediff(Def) && !Case.Protected(target, Def);
+    internal bool Eligible(Pawn target) => Eligible(target, Rule.incident);
 
-    private bool AtCap(Pawn target)
+    internal static bool Eligible(Pawn target, IncidentDef incident) =>
+        Person(target) && incident.diseaseDevelopmentStage.Has(target.DevelopmentalStage)
+        && !(target.ageTracker.CurLifeStage == LifeStageDefOf.HumanlikeBaby && Find.Storyteller.difficulty.babiesAreHealthy)
+        && !target.health.hediffSet.HasHediff(incident.diseaseIncident) && !Case.Protected(target, incident.diseaseIncident);
+
+    internal bool AtCap(Pawn target)
     {
         if (!target.IsColonist) return false;
         if (Population < 0)
@@ -122,26 +133,53 @@ internal sealed partial class Outbreak
         return SickColonists.Count >= Rules.Tuning.Cap(Population);
     }
 
-    internal void Expose(Case source, Pawn target, Act act, Room room, int skill = 0, float? cookProtection = null)
+    // The chance of one contact. The demonstration shows this very number.
+    internal float Chance(Case source, Pawn target, Act act, Room room, int skill = 0, float? cookProtection = null)
     {
-        if (source.Patient == target || !source.Infectious(Rule) || !Person(target)) return;
-        Contacts.Record(target);
-        if (source.Passed >= Rules.Tuning.secondaryLimit || !Eligible(target)) return;
+        if (source.Passed >= Rules.Tuning.secondaryLimit || !Eligible(target)) return 0f;
         float factor = target.health.immunity.DiseaseContractChanceFactor(Def);
-        if (factor <= 0f) return;
+        if (factor <= 0f) return 0f;
         float chance = Rules.Tuning.Risk(Rule, act, ContactTracingMod.Options.spread, Cases.Count,
             room.GetStat(RoomStatDefOf.Cleanliness), skill, Masks.Protection(target, false),
             cookProtection ?? Masks.Protection(source.Patient, true));
         // Apply vanilla protection after the clamp. Even a high slider cannot cancel it.
-        if (!Rand.Chance(chance * factor) || AtCap(target)) return;
-        if (!HediffGiverUtility.TryApply(target, Def, partsToAffect: null)) return;
+        return chance * factor;
+    }
+
+    // The demonstration keeps its own list of every roll: who, whom, how, the chance and what came of it.
+    internal static System.Action<HediffDef, Pawn, Pawn, Act, float, bool> Rolled;
+
+    internal bool RecordContact(Case source, Pawn target)
+    {
+        if (source.Patient == target || !source.Infectious(Rule) || !Person(target)) return false;
+        Contacts.Record(target);
+        return true;
+    }
+
+    internal void Expose(Case source, Pawn target, Act act, Room room, int skill = 0, float? cookProtection = null)
+    {
+        if (RecordContact(source, target))
+            Roll(source, target, act, Chance(source, target, act, room, skill, cookProtection));
+    }
+
+    internal void Roll(Case source, Pawn target, Act act, float chance)
+    {
+        float shown = Rolled == null || AtCap(target) ? 0f : chance;
+        bool caught = Rand.Chance(chance) && !AtCap(target) && Infect(source, target, act);
+        Rolled?.Invoke(Def, source.Patient, target, act, shown, caught);
+    }
+
+    private bool Infect(Case source, Pawn target, Act act)
+    {
+        if (!HediffGiverUtility.TryApply(target, Def, partsToAffect: null)) return false;
         var h = target.health.hediffSet.GetFirstHediffOfDef(Def);
-        if (h == null) return;
+        if (h == null) return false;
         source.Passed++;
         var caught = Case.For(h);
         caught.From = source.Patient.LabelShort;
         caught.Activity = act.ToString();
         caught.Day = GenDate.DaysPassed + 1;
+        return true;
     }
 }
 
@@ -268,11 +306,16 @@ internal static class Surveillance
             if (list.Count == 0) { active.Remove(__instance); return; }
             if (Enabled) foreach (var o in list) o.Announce();
         }
-        if (!Enabled || !__instance.IsHashIntervalTick(GenDate.TicksPerHour)) return;
+        if (__instance.IsHashIntervalTick(GenDate.TicksPerHour)) Hour(__instance, Find.TickManager.TicksGame);
+    }
+
+    internal static void Hour(Map map, int now)
+    {
+        if (On(map) is not { } list) return;
         foreach (var o in list)
         {
             o.Announce();
-            o.SampleRooms(Find.TickManager.TicksGame);
+            o.SampleRooms(now);
         }
     }
 

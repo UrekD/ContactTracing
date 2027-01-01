@@ -52,18 +52,59 @@ public sealed class TuningDef : Def
     }
 }
 
+internal enum FirstCases { One, Random, Game }
+
 public sealed class Settings : ModSettings
 {
     public float spread = 1f;
 
-    public override void ExposeData() => Scribe_Values.Look(ref spread, "ContactTracingSpread", 1f);
+    // Close contact is the only mode in 0.2. Keep the live 'everything'
+    // selector from the two-mode branch at merge. Each mode remembers its choice.
+    private bool everything => false;
+    private FirstCases startClose = FirstCases.Random, startEverything = FirstCases.Random;
+    internal ref FirstCases Start => ref (everything ? ref startEverything : ref startClose);
+    internal (float, FirstCases, FirstCases) Values => (spread, startClose, startEverything);
+
+    public override void ExposeData()
+    {
+        Scribe_Values.Look(ref spread, "ContactTracingSpread", 1f);
+        Scribe_Values.Look(ref startClose, "ContactTracingStart", Before("ContactTracingOnePatient"));
+        Scribe_Values.Look(ref startEverything, "ContactTracingStartEverything", Before("ContactTracingOnePatientEverything"));
+    }
+
+    // Until 0.2.0-rc7 this was a switch. The game writes only values that differ from their
+    // default, so a switch left at its default is not in the file and gets the new default.
+    private static FirstCases Before(string key)
+    {
+        bool? one = null;
+        if (Scribe.mode == LoadSaveMode.LoadingVars) Scribe_Values.Look(ref one, key);
+        return one switch { true => FirstCases.One, false => FirstCases.Game, null => FirstCases.Random };
+    }
 }
 
 public sealed class ContactTracingMod : Mod
 {
     internal static Settings Options { get; private set; }
+    private (float, FirstCases, FirstCases) written;
 
-    public ContactTracingMod(ModContentPack content) : base(content) => Options = GetSettings<Settings>();
+    public ContactTracingMod(ModContentPack content) : base(content)
+    {
+        Options = GetSettings<Settings>();
+        written = Options.Values;
+    }
+
+    // The game writes whenever the window closes. Without a change there is nothing to write.
+    public override void WriteSettings()
+    {
+        var now = GetSettings<Settings>().Values;
+        if (now == written) return;
+        written = now;
+        base.WriteSettings();
+    }
+
+    // The demonstration plays with its own copy. What it changes never reaches the settings file.
+    internal static void Use(Settings demo) =>
+        Options = demo ?? LoadedModManager.GetMod<ContactTracingMod>().GetSettings<Settings>();
 
     public override string SettingsCategory() => "Contact Tracing";
 
@@ -73,6 +114,14 @@ public sealed class ContactTracingMod : Mod
         list.Begin(inRect);
         list.LabelDouble("ContactTracing_Spread".Translate(), Options.spread.ToStringPercent());
         Options.spread = list.Slider(Options.spread, 0f, Rules.Tuning.maxSpread);
+        list.Label("ContactTracing_Start".Translate(), tooltip: "ContactTracing_StartTip".Translate());
+        foreach (var choice in System.Enum.GetValues<FirstCases>())
+            if (list.RadioButton(("ContactTracing_Start" + choice).Translate(), Options.Start == choice, 12f,
+                    ("ContactTracing_Start" + choice + "Tip").Translate())) Options.Start = choice;
+        list.Gap();
+        if (Demo.Running != null) list.Label("ContactTracing_DemoSettings".Translate());
+        else if (Current.ProgramState != ProgramState.Entry) list.Label("ContactTracing_DemoFromMenu".Translate());
+        else if (list.ButtonText("ContactTracing_DemoStart".Translate(), widthPct: 0.5f)) Demo.Start();
         list.End();
     }
 }
@@ -106,6 +155,6 @@ internal static class Rules
             if (def.ingestible?.IsMeal == true && typeof(ThingWithComps).IsAssignableFrom(def.thingClass))
                 def.comps.Add(new CompProperties(typeof(Meals)));
         }
-        new Harmony("urekd.contacttracing").PatchAll(typeof(Rules).Assembly);
+        new Harmony("urekd.contacttracing").PatchAllUncategorized(typeof(Rules).Assembly);
     }
 }

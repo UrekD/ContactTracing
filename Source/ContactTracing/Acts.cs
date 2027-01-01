@@ -89,6 +89,40 @@ internal sealed partial class Outbreak
         return false;
     }
 
+    internal static bool Shared(Room room) =>
+        room != null && room.CellCount <= Rules.Tuning.roomCells && Indoors(room) && room.OpenRoofCount == 0;
+
+    private bool Healthy(Pawn p, Room room, ref bool sleeper)
+    {
+        if (!Person(p) || p.GetRoom() != room || Cases.ContainsKey(p)) return false;
+        if (p.InBed() || !p.Awake()) sleeper = true;
+        return true;
+    }
+
+    private static bool Isolated(Case c, bool healthySleeper) =>
+        !healthySleeper && c.Patient.CurrentBed()?.Medical == true;
+
+    // The chance of one person in the next full hour if nobody moves. The
+    // demonstration shows it. SampleRooms below does the rolling.
+    internal float Hourly(Pawn target)
+    {
+        var room = target.GetRoom();
+        if (!Shared(room) || OpenDoor(room)) return 0f;
+        int people = 0;
+        bool sleeper = false, present = false;
+        foreach (var p in room.ContainedThings<Pawn>())
+        {
+            if (!Healthy(p, room, ref sleeper)) continue;
+            people++;
+            present |= p == target;
+        }
+        Case source = null;
+        foreach (var c in Cases.Values)
+            if (c.Patient.Spawned && c.Infectious(Rule) && c.Patient.GetRoom() == room && !Isolated(c, sleeper)
+                && (source == null || c.Passed < source.Passed)) source = c;
+        return source == null || !present || AtCap(target) ? 0f : Chance(source, target, Act.Room, room) / people;
+    }
+
     internal void SampleRooms(int now)
     {
         if (now - lastSample != GenDate.TicksPerHour) previous.Clear();
@@ -99,7 +133,7 @@ internal sealed partial class Outbreak
             c.RememberImmunity();
             if (!c.Patient.Spawned || !c.Infectious(Rule)) continue;
             var room = c.Patient.GetRoom();
-            if (room == null || room.CellCount > Rules.Tuning.roomCells || !Indoors(room) || room.OpenRoofCount != 0) continue;
+            if (!Shared(room)) continue;
             if (!rooms.TryGetValue(room, out var sources)) rooms.Add(room, sources = new());
             sources.Add(c);
         }
@@ -113,8 +147,7 @@ internal sealed partial class Outbreak
             bool healthySleeper = false;
             foreach (var p in room.ContainedThings<Pawn>())
             {
-                if (!Person(p) || p.GetRoom() != room || Cases.ContainsKey(p)) continue;
-                if (p.InBed() || !p.Awake()) healthySleeper = true;
+                if (!Healthy(p, room, ref healthySleeper)) continue;
                 present.Add(p.thingIDNumber);
                 if (last != null && last.Contains(p.thingIDNumber)) targets.Add(p);
             }
@@ -122,7 +155,7 @@ internal sealed partial class Outbreak
             Case source = null;
             foreach (var c in sources)
             {
-                if (!healthySleeper && c.Patient.CurrentBed()?.Medical == true) continue;
+                if (Isolated(c, healthySleeper)) continue;
                 // Hediff IDs distinguish a new case from a previously healthy occupant.
                 present.Add(~c.Illness.loadID);
                 if (last != null && last.Contains(~c.Illness.loadID)
