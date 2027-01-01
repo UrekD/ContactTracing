@@ -85,7 +85,7 @@ internal sealed class Meals : ThingComp
             {
                 if (portions[i] >= numTaken || !o.ById.TryGetValue(portions[i + 1], out var c)) continue;
                 float mask = System.BitConverter.Int32BitsToSingle(portions[i + 2]);
-                if (c == best.cook && mask >= best.mask || !o.RecordContact(c, ingester)) continue;
+                if (c == best.cook && mask >= best.mask || !o.RecordContact(c, ingester, Act.Meal)) continue;
                 float chance = o.Chance(c, ingester, Act.Meal, room, cookProtection: mask);
                 if (best.cook == null || chance > best.chance) best = (c, mask, chance);
             }

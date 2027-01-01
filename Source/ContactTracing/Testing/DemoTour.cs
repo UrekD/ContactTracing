@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
@@ -45,7 +46,19 @@ internal static class DemoTour
         try
         {
             float waited = Time.realtimeSinceStartup - since;
-            if (step < 0 || (ready && waited >= Hold)) Next();
+            if (step < 0)
+            {
+                if (!Shots.Ready()) return;
+                if (Shots.On) Current.Root_Play.StartCoroutine(Shots.Write());
+                Log.Message("[ContactTracing:tour] manifest " + string.Join(" ", steps.Select((s, i) => i + 1 + ":" + s.name)));
+                Next();
+            }
+            else if (ready)
+            {
+                if (Shots.On ? !Shots.Written : waited < Hold) return;
+                if (Shots.Fault != null) throw new InvalidOperationException(Shots.Fault);
+                Next();
+            }
             // Not in the frame that asked for it, and not while it still counts.
             else if (runner.State != Runner.Mode.Idle || !staged)
             {
@@ -53,8 +66,9 @@ internal static class DemoTour
                 if (waited > Patience) throw new InvalidOperationException(steps[step].name + " never came to rest");
                 since = runner.State == Runner.Mode.Idle ? Time.realtimeSinceStartup : since;
             }
-            else if (!ready && waited >= Settle)
+            else if (waited >= Settle)
             {
+                if (Shots.On) Shots.Take(steps[step].name);
                 ready = true;
                 since = Time.realtimeSinceStartup;
                 Log.Message($"[ContactTracing:tour] ready {step + 1} {steps[step].name}");
@@ -79,6 +93,9 @@ internal static class DemoTour
         Log.Message($"[ContactTracing:tour] step {step + 1} {steps[step].name}");
         ready = staged = false;
         since = Time.realtimeSinceStartup;
+        Find.Selector.ClearSelection();
+        // Off the buttons below, which show their tooltip.
+        UnityEngine.InputSystem.InputSystem.QueueMouseMove(new Vector2(Screen.width * 0.5f, Screen.height * 0.75f));
         var demo = Demo.Running;
         demo.Do(() => steps[step].stage(demo));
     }

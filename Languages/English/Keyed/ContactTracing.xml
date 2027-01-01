@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <ContactTracing_WearMasks>Wear masks during an outbreak\n\nDoctors and sick colonists on this map favour masks when choosing clothes if their outfits allow them. When the last outbreak on this map ends or you turn this off, they try to return the masks they fetched by themselves as soon as it’s safe.\n\nKeep one mask for each doctor and patient in a stockpile or on a shelf. A doctor may start work before fetching a mask, so check that both are wearing theirs before the first treatment.</ContactTracing_WearMasks>
+  <ContactTracing_AlsoGuests>Also for guests and prisoners\n\nDuring an outbreak, doctors and wardens bring masks to guests, visitors, prisoners and slaves. They take them from shelves and stockpiles, not from outfit stands. They leave other clothing in place. Visitors take their masks with them.</ContactTracing_AlsoGuests>
+  <ContactTracing_Give>Give a mask</ContactTracing_Give>
+  <ContactTracing_Delivering>Giving a mask to {0}.</ContactTracing_Delivering>
+  <ContactTracing_GiveTip>Have colonists bring masks from shelves and stockpiles to the selected people. Masks on outfit stands stay there. They skip anyone already protected or unable to wear a mask over their clothes. Visitors keep their masks.</ContactTracing_GiveTip>
+  <ContactTracing_Unavailable>No suitable mask to give</ContactTracing_Unavailable>
+  <ContactTracing_Ordered>Mask deliveries ordered for {0} of {1} selected. Each needs a free colonist and a suitable mask on a shelf or in a stockpile.</ContactTracing_Ordered>
+  <ContactTracing_Leave>Ask the group to leave</ContactTracing_Leave>
+  <ContactTracing_LeaveTip>Check the whole group for illness and recent exposure before deciding whether to end the visit.</ContactTracing_LeaveTip>
+  <ContactTracing_Party>{0} — {1} visitors\n\nIll: {2}\nRecently exposed, no symptoms: {3}\n\nThe group travels together. They may pass the illness to each other on the way home.</ContactTracing_Party>
+  <ContactTracing_Goodwill>Ending a stay early can cost goodwill. Hospitality judges the visit.</ContactTracing_Goodwill>
+  <ContactTracing_Stay>To give them time to recover, let them stay and tend the sick. They still decide when to leave.</ContactTracing_Stay>
+  <ContactTracing_Keep>Let them stay</ContactTracing_Keep>
+  <ContactTracing_Wait>Someone may be left behind. Wait until everyone can travel. Rescue downed visitors and tend them in bed.</ContactTracing_Wait>
+  <ContactTracing_Changed>The visit has changed. Check the group again.</ContactTracing_Changed>
   <ContactTracing_Spread>How easily illness spreads</ContactTracing_Spread>
   <ContactTracing_Start>How flu and plague start</ContactTracing_Start>
   <ContactTracing_StartTip>Who falls ill when the event strikes a home map. Others can catch it from them through contact.\n\nCaravans and animals are unaffected. At 0% spread, RimWorld handles the whole event as usual.</ContactTracing_StartTip>
@@ -10,9 +24,11 @@
   <ContactTracing_StartRandomTip>Up to three people: about 7 times in 10 one, otherwise two or, rarely, three. With fewer than six colonists always one, with fewer than nine at most two.\n\nThe second and third have a bed in the same small room as the first or talked with them in the last day. If nobody fits, it stays at one. Immunity can still protect them.</ContactTracing_StartRandomTip>
   <ContactTracing_StartGame>As in the game</ContactTracing_StartGame>
   <ContactTracing_StartGameTip>RimWorld picks about 20–50% of your colonists and prisoners at once. Immunity can protect some of them.</ContactTracing_StartGameTip>
+  <ContactTracing_Lines>Show who met whom on the map</ContactTracing_Lines>
+  <ContactTracing_LinesTip>Select someone who is ill to see lines to the people they met while infectious.\n\nSolid red with an arrow: fell ill through them. Dashed yellow: exposed in the last {0} days. Select someone exposed to see the way back to the source.\n\nAt most {1} lines at once, the closest contacts first. Nothing is drawn while nobody is selected.</ContactTracing_LinesTip>
   <ContactTracing_Outbreak>{0} outbreak</ContactTracing_Outbreak>
   <ContactTracing_First>{0} has {1}.</ContactTracing_First>
-  <ContactTracing_Next>Give patients a separate sickroom and have them and their carers wear masks.\n\nChoose Select recent contacts to find people exposed in the last {0} days. Check their Health tab for symptoms. You can reopen this letter from History.</ContactTracing_Next>
+  <ContactTracing_Next>Give patients a separate sickroom and have them and their carers wear masks.\n\nChoose Select recent contacts to find people exposed in the last {0} days. Check their Health tab for symptoms. You can reopen this letter from History.\n\nRescue downed visitors to an ordinary medical bed and tend them there. Select a visitor to ask the group to leave.</ContactTracing_Next>
   <ContactTracing_Unknown>Source unknown.</ContactTracing_Unknown>
   <ContactTracing_Select>Select recent contacts ({0})</ContactTracing_Select>
   <ContactTracing_Empty>No one to select here yet</ContactTracing_Empty>

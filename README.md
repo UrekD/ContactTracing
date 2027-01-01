@@ -15,6 +15,10 @@ Flu and plague can spread indoors. A doctor can catch flu while tending a patien
 
 The button in the outbreak letter selects everyone who was recently exposed.
 
+![Lines and rings on the map from two selected patients to the people they met](https://raw.githubusercontent.com/UrekD/ContactTracing/main/docs/pictures/lines-two-sick.jpg)
+
+Select a patient to see who met whom. Red lines lead to those who caught it from them, dashed yellow lines to those who were exposed.
+
 ![The Health tab of a sick colonist with the source of the illness](https://raw.githubusercontent.com/UrekD/ContactTracing/main/docs/pictures/who-passed-it-on.jpg)
 
 The Health tab shows who passed the illness on, how and on which day.
@@ -71,10 +75,27 @@ It never touches your colonies and never saves a game by itself. If you change h
 These are the people picked. RimWorld then checks immunity, so fewer can fall ill, or nobody. At 0% spread, and for caravans, RimWorld handles the event as usual.
 
 - **Open the outbreak letter.** Choose **Select recent contacts** to highlight people exposed on the outbreak map in the last two days. The letter stays in History while the outbreak lasts.
+- **Select a patient.** Lines lead to the people they met while infectious: solid red with an arrow to those who caught it from them, dashed yellow to those exposed in the last two days. Select an exposed person, colonist or guest, to see the line back to the patient. Everybody on a line has a ring in its color. At most 40 lines show at once, closest contacts first. An illness nobody can see yet draws no line. Turn off **Show who met whom on the map** in Mod options if you don’t want them.
 - **Check Health.** Hover over the illness to see who passed it on, how and on which day. The first patient and anyone who caught it outside these rules will have an unknown source.
 - **Give patients a separate sickroom.** A medical bed stops the patient spreading illness through the room if no healthy person sleeps or rests in bed there. Close care still carries a risk. Keep the floor clean and let someone else cook.
 
-Visitors, Hospitality guests, prisoners and slaves can catch and pass on illness. You can select exposed guests and prisoners without gaining control of their jobs or clothes. People who die, leave or are being carried are absent from the selection. Children follow the game’s disease and difficulty settings.
+Visitors, Hospitality guests, prisoners and slaves can catch and pass on illness. People who die, leave or are being carried are absent from the selection. Children follow the game’s disease and difficulty settings.
+
+## Visitors and captives
+
+Select a colonist and right-click a guest, visitor, prisoner or slave. **Give a mask** sends the colonist to fetch one from a shelf or stockpile. A mask on the floor outside a stockpile is not used, and neither is one on an outfit stand, which holds a colonist’s own set. After **Select recent contacts**, the same button orders deliveries for the whole selection, including colonists. A mask must fit over everything already worn. People with protection already stay as they are. Visitors take the mask home as a gift. Your colonists won’t chase a departing party to get a used mask back.
+
+For automatic deliveries, turn on **Wear masks during an outbreak**, then **Also for guests and prisoners** beside it. The second switch starts off on each map. Doctors and wardens bring masks while the outbreak lasts and supplies hold out. They use face masks first. Allow masks in any outfits you control.
+
+**Sick visitors.** Set an ordinary bed to medical and use **Rescue** on a downed visitor. Once they’re your guest and in bed, a doctor can tend them if their care settings allow it. Hospitality guests can rest in their own beds. Hospitality disables the medical switch on a guest bed, so keep an ordinary medical bed free.
+
+**Ask the group to leave.** During an outbreak, select one visitor from a visiting party. The question shows how many are visibly ill and how many others were recently exposed. They travel together and may infect one another on the road. Contact Tracing only simulates spread on the map. A trade caravan or a party on a quest has its own business.
+
+- **Let them stay** leaves their plans alone. Neither game offers a way to make them wait for every patient to recover.
+- For an ordinary visit, the group can leave early once it has arrived. RimWorld can send companions to carry a reachable downed visitor away.
+- With **Hospitality**, the choice uses **Send away…**. Turning a group back on arrival is free. Ending a stay can cost goodwill according to how the visit went. The group may return later than usual. Hospitality normally waits for daylight and for downed or distressed members still in the group. A recovered guest may rejoin or form a new party.
+
+Asking a party to leave could strand someone who cannot walk. This button waits if anyone in the group is unfit to travel or a downed visitor of the same faction is without a group. Visitors still make their own decisions.
 
 ## Masks
 
@@ -144,6 +165,7 @@ Carried colonists count too. The storyteller and other events can start above th
 | Decides by itself when an outbreak starts | if you want | no, the storyteller does |
 | The first letter says how the outbreak came in | yes | no |
 | Select everyone who was exposed | no | yes |
+| Lines on the map from a patient to the people they met | no | yes |
 | Health tab names who passed it on, how and when | no | yes |
 | Colonists put on masks by themselves in an outbreak | no | if you want |
 
@@ -183,7 +205,7 @@ For the automatic check, use a disposable profile with Harmony, Core and Contact
 
 With `-tracing-demo` in place of both, the game starts at the main menu instead and plays the whole demonstration: every scene ten times 200 times, the free room, a broken wall, a saved demonstration and a normal game after it.
 
-For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages nine scenes. After each `[ContactTracing:tour] ready N name` in the log, the screen holds still for 40 seconds. A script outside has to grab it and save it as `docs/pictures/<name>.jpg`. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. Without `-quicktest`, `-tracing-tour` holds four scenes of the demonstration in the same way. [Captions](https://github.com/UrekD/ContactTracing/blob/main/docs/pictures.md)
+For new pictures, start the same kind of profile in a window of 1920 x 1080 with `-quicktest -tracing-tour`. The game builds a small hospital and stages twenty scenes. Add `-tracing-tour-shots=<empty folder>` and the game writes each one there as `<name>.png`. Without it the screen holds still for 40 seconds after each `[ContactTracing:tour] ready N name` in the log, and a script outside has to grab it. `-tracing-tour-only=lines-dinner,ward` stages just those. The log ends with `[ContactTracing:test] PASS plan=tour` or `FAIL`, and the game exits. Without `-quicktest`, `-tracing-tour` holds four scenes of the demonstration in the same way. [Captions](https://github.com/UrekD/ContactTracing/blob/main/docs/pictures.md)
 
 ## How it was made and tested
 

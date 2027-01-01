@@ -14,7 +14,7 @@ internal sealed class Case : HediffComp
 
     internal Hediff Illness => parent;
     internal Pawn Patient => Illness.pawn;
-    internal int Passed, LetterId = -1, MapId = -1;
+    internal int Passed, LetterId = -1, MapId = -1, FromId = -1;
     internal string From, Activity;
     internal int Day;
 
@@ -61,6 +61,7 @@ internal sealed class Case : HediffComp
         Scribe_Values.Look(ref LetterId, "ContactTracingLetter", -1);
         Scribe_Values.Look(ref MapId, "ContactTracingMap", -1);
         Scribe_Values.Look(ref From, "ContactTracingFrom");
+        Scribe_Values.Look(ref FromId, "ContactTracingFromId", -1);
         Scribe_Values.Look(ref Activity, "ContactTracingAct");
         Scribe_Values.Look(ref Day, "ContactTracingDay");
     }
@@ -149,16 +150,18 @@ internal sealed partial class Outbreak
     // The demonstration keeps its own list of every roll: who, whom, how, the chance and what came of it.
     internal static System.Action<HediffDef, Pawn, Pawn, Act, float, bool> Rolled;
 
-    internal bool RecordContact(Case source, Pawn target)
+    internal bool RecordContact(Case source, Pawn target, Act act)
     {
         if (source.Patient == target || !source.Infectious(Rule) || !Person(target)) return false;
-        Contacts.Record(target);
+        // Whoever is known to be ill already is not exposed once more.
+        if (Cases.TryGetValue(target, out var own) && own.Illness.Visible) Contacts.Record(target);
+        else Contacts.Record(source.Patient, target, act);
         return true;
     }
 
     internal void Expose(Case source, Pawn target, Act act, Room room, int skill = 0, float? cookProtection = null)
     {
-        if (RecordContact(source, target))
+        if (RecordContact(source, target, act))
             Roll(source, target, act, Chance(source, target, act, room, skill, cookProtection));
     }
 
@@ -177,6 +180,7 @@ internal sealed partial class Outbreak
         source.Passed++;
         var caught = Case.For(h);
         caught.From = source.Patient.LabelShort;
+        caught.FromId = source.Patient.thingIDNumber;
         caught.Activity = act.ToString();
         caught.Day = GenDate.DaysPassed + 1;
         return true;
@@ -194,6 +198,10 @@ internal static class Surveillance
 
     internal static List<Outbreak> On(Map map) =>
         Enabled && map != null && active.TryGetValue(map, out var list) ? list : null;
+
+    // What is known stays known while the spread is paused.
+    internal static List<Outbreak> Known(Map map) =>
+        map != null && active.TryGetValue(map, out var list) ? list : null;
 
     internal static bool Tracking(Trace trace)
     {

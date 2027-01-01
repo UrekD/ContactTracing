@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1] - 2027-01-02
+
+- **See who met whom.** Select somebody who is ill. A solid red line with an arrow leads to everyone who caught it from them, a dashed yellow line to everyone exposed in the last two days. Select an exposed person to see the way back to the source. Everybody on a line has a ring in its color. At most 40 lines show at once, closest contacts first. You can turn this off in Mod options.
+- **Masks for guests.** Give a mask to a visitor, guest, prisoner or slave, or press the same button for everyone the outbreak letter has selected. A second button in the map controls lets doctors and wardens do this on their own during an outbreak. The masks come from shelves and stockpiles, not from outfit stands. Visitors keep theirs when they leave.
+- **Sick guests.** The outbreak letter explains how to care for a guest who cannot walk. You can ask a whole visiting group to leave, and you see first who of them is ill or was exposed. With Hospitality, that mod decides about goodwill.
+- In a running save, lines start with the contacts after the update. Earlier ones stay in the outbreak letter and the Health tab.
+- The chances of passing on an illness and the protection of masks are unchanged.
+
 ## [0.2.0]
 
 - **How flu and plague start** is a new setting with three choices: one person, random, or as in the game. Random is the default, so outbreaks at home now start smaller than before: with up to three people, usually one. The others have a bed in the same small room as the first or talked with them in the last day. Choose **As in the game** to keep RimWorld’s usual draw of about 20–50% of the colony. Immunity can protect people in every choice.

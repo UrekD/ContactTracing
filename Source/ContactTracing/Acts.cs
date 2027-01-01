@@ -76,7 +76,7 @@ internal static class Acts
 internal sealed partial class Outbreak
 {
     // One room sample per disease. Require the same infectious person and
-    // exposed occupants at both ends of an hour, without storing pawn pairs.
+    // exposed occupants at both ends of an hour.
     private Dictionary<Room, HashSet<int>> previous = new();
 
     private int lastSample;
@@ -158,11 +158,12 @@ internal sealed partial class Outbreak
                 if (Isolated(c, healthySleeper)) continue;
                 // Hediff IDs distinguish a new case from a previously healthy occupant.
                 present.Add(~c.Illness.loadID);
-                if (last != null && last.Contains(~c.Illness.loadID)
-                    && (source == null || c.Passed < source.Passed)) source = c;
+                if (last == null || !last.Contains(~c.Illness.loadID)) continue;
+                // They spent the hour with every patient here, though only one may pass it on below.
+                foreach (var p in targets) Contacts.Record(c.Patient, p, Act.Room);
+                if (source == null || c.Passed < source.Passed) source = c;
             }
             if (source == null || targets.Count == 0) continue;
-            foreach (var p in targets) Contacts.Record(p);
             Expose(source, targets.RandomElement(), Act.Room, room);
         }
         previous = current;

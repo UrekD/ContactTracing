@@ -19,14 +19,18 @@ internal static class Masks
 {
     private sealed class Policy
     {
-        internal bool enabled;
+        internal bool enabled, guests;
         internal HashSet<Pawn> patients;
     }
 
     private static readonly ConditionalWeakTable<Map, Policy> policies = new();
-    private static readonly ThingDef cloth = DefDatabase<ThingDef>.GetNamed("Apparel_ClothMask");
+    internal static readonly ThingDef cloth = DefDatabase<ThingDef>.GetNamed("Apparel_ClothMask");
 
     internal static bool Automatic(Map map) => policies.TryGetValue(map, out var policy) && policy.enabled;
+
+    internal static bool Guests(Map map) => policies.TryGetValue(map, out var policy) && policy.enabled && policy.guests;
+
+    internal static void SetGuests(Map map, bool enabled) => policies.GetOrCreateValue(map).guests = enabled;
 
     internal static void SetAutomatic(Map map, bool enabled)
     {
@@ -38,7 +42,9 @@ internal static class Masks
     private static void Save(Map __instance)
     {
         if (Scribe.mode is not (LoadSaveMode.Saving or LoadSaveMode.LoadingVars)) return;
-        Scribe_Values.Look(ref policies.GetOrCreateValue(__instance).enabled, "ContactTracingWearMasks");
+        var policy = policies.GetOrCreateValue(__instance);
+        Scribe_Values.Look(ref policy.enabled, "ContactTracingWearMasks");
+        Scribe_Values.Look(ref policy.guests, "ContactTracingMaskGuests");
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlaySettings), nameof(PlaySettings.DoPlaySettingsGlobalControls))]
@@ -48,6 +54,9 @@ internal static class Masks
         bool enabled = Automatic(map);
         row.ToggleableIcon(ref enabled, cloth.uiIcon, "ContactTracing_WearMasks".Translate(), SoundDefOf.Mouseover_ButtonToggle);
         if (enabled != Automatic(map)) SetAutomatic(map, enabled);
+        if (enabled)
+            row.ToggleableIcon(ref policies.GetOrCreateValue(map).guests, FactionDefOf.OutlanderCivil.FactionIcon,
+                "ContactTracing_AlsoGuests".Translate(), SoundDefOf.Mouseover_ButtonToggle);
     }
 
     internal static float Reduction(ThingDef def, bool source)

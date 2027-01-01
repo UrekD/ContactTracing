@@ -99,7 +99,7 @@ internal sealed class Demo
             settlement.Name = name;
             settlement.namedByPlayer = true;
         }
-        ContactTracingMod.Use(new Settings());
+        ContactTracingMod.Use(new Settings { lines = ContactTracingMod.Options.lines });
         House = new House(map);
         // Let the lamps come on before the first picture.
         for (int i = 0; i < 5; i++) Find.TickManager.DoSingleTick();

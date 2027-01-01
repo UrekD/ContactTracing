@@ -16,7 +16,7 @@ internal static partial class AutoTest
     private static string saveName;
     // Keep only identifiers across the scene change. No old map, letter or pawn
     // may supply the state we are trying to read from disk.
-    private static int firstId, cookId, recoveredId, eaterId, mealId, letterId, pendingId, caseCount, day;
+    private static int firstId, cookId, recoveredId, eaterId, mealId, letterId, pendingId, caseCount, metCount, day;
     private static int[] contactIds;
 
     [HarmonyPrepare]
@@ -32,7 +32,11 @@ internal static partial class AutoTest
     [HarmonyPostfix, HarmonyPatch(typeof(Game), nameof(Game.LoadGame))]
     private static void Loaded()
     {
-        if (phase == Phase.Loading) phase = Phase.Verify;
+        if (phase != Phase.Loading) return;
+        // UpdatePlay runs the tick manager before the assertions. Keep
+        // bystanders from claiming the ward's helmet or the courier's stock.
+        Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
+        phase = Phase.Verify;
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Game), nameof(Game.UpdatePlay))]
@@ -54,6 +58,7 @@ internal static partial class AutoTest
                 {
                     Numbers();
                     Ward(map);
+                    StartGift(map);
                 }
                 else VerifyReload(map);
             }
@@ -281,7 +286,8 @@ internal static partial class AutoTest
         store.AddCell(p.Position);
         store.AddCell(shelf);
         var helmet = (Apparel)ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("Apparel_PowerArmorHelmet"));
-        p.apparel.Wear(helmet);
+        // A hat of their own would be dropped here and take the helmet's place in the stockpile.
+        p.apparel.Wear(helmet, dropReplacedApparel: false);
         var mask = (Apparel)ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("Apparel_ClothMask"), ThingDefOf.Cloth);
         GenSpawn.Spawn(mask, shelf, map);
         var job = Choose(p);
@@ -349,10 +355,11 @@ internal static partial class AutoTest
         p.Position = other.Position;
         var remove = Choose(p);
         Expect(Haul(remove), "last outbreak ends with a hauling job");
+        // Forbidden first, or the patient sets out for the helmet as soon as the mask is stored.
+        helmet.SetForbidden(true);
         Dress(p, remove);
         Expect(mask.IsInValidStorage(), $"mask carried back to storage, mask at {mask.PositionHeld} on {mask.Wearer}, " +
             string.Join("; ", stock.Select(c => $"{c} holds {c.GetThingList(map).ToStringSafeEnumerable()}")));
-        helmet.SetForbidden(true);
         Expect(Choose(p) == null, "do not immediately put the stored mask back on");
         helmet.SetForbidden(false);
         p.Position = mask.Position;
@@ -468,6 +475,9 @@ internal static partial class AutoTest
             o.SampleRooms(now + 3 * GenDate.TicksPerHour);
             Expect(o.Cases.Count == System.Math.Min(4, Rules.Tuning.Cap(map.mapPawns.ColonistsSpawnedCount)),
                 "one room roll within cap");
+            Expect(people.Skip(4).Any(p => !o.Cases.ContainsKey(p)
+                && o.Contacts.Met.ContainsKey((first.thingIDNumber, p.thingIDNumber))
+                && o.Contacts.Met.ContainsKey((second.thingIDNumber, p.thingIDNumber))), "an hour with every patient in the room");
             int before = o.Cases.Count;
             foreach (var p in people.Skip(3))
                 if (!o.Cases.ContainsKey(p)) Acts.Contact(second, p, Act.Talk);
@@ -492,6 +502,7 @@ internal static partial class AutoTest
             recoveredId = third.thingIDNumber;
             eaterId = people.Skip(3).First(o.Eligible).thingIDNumber;
             caseCount = o.Cases.Count;
+            metCount = o.Contacts.Met.Count;
             letterId = o.LetterId;
             contactIds = people.Where(p => o.Contacts.Recent(p.thingIDNumber, now))
                 .Select(p => p.thingIDNumber).OrderBy(id => id).ToArray();
@@ -507,7 +518,7 @@ internal static partial class AutoTest
             orphan.LetterId = int.MaxValue;
             third.health.AddHediff(illness);
             Expect(orphan.LetterId == -1, "discard a missing letter ID");
-            Surveillance.On(map).Single(x => x.Def == illness.def).Contacts.Record(fourth);
+            Surveillance.On(map).Single(x => x.Def == illness.def).Contacts.Record(third, fourth, Act.Talk);
             pendingId = fourth.thingIDNumber;
             FetchMask(third, cells[1]);
         }
@@ -527,6 +538,8 @@ internal static partial class AutoTest
         var caught = o.Cases[cook];
         Expect(caught.From == first.LabelShort && caught.Activity == "Tend" && caught.Day == day
             && caught.Illness.GetTooltip(cook, false).Contains(first.LabelShort), "saved source and tooltip");
+        Expect(caught.FromId == firstId && metCount > 0 && o.Contacts.Met.Count == metCount
+            && Lines.Around(map, new() { cook }).Any(l => l.From == first && l.To == cook && l.Ill), "saved lines");
         Expect(Case.Protected(recovered, o.Def) && !o.Eligible(recovered), "saved protection");
         Expect(Masks.Automatic(map) && Masks.Protection(first, true) == 0.5f
             && Masks.Protection(cook, false) == 0.5f, "saved mask policy and clothing");
@@ -563,6 +576,8 @@ internal static partial class AutoTest
             "visible case replaces a missing letter");
         Expect(Trace.Restore(map, flu.LetterId).Recent(pendingId, Find.TickManager.TicksGame),
             "first letter includes contacts from before the save");
+        Expect(flu.Contacts.Met.ContainsKey((recoveredId, pendingId)), "first letter includes the pair from before the save");
+        CheckGift(map);
         CheckOperation(flu, recovered, first);
         CheckBed(flu, center, recovered, cook);
         CheckWardrobe(recovered, eater);
@@ -571,7 +586,9 @@ internal static partial class AutoTest
         Try("5 speech", () => CheckSpeech(first, recovered, eater));
         Try("7 two illnesses in one meal", () => CheckPlate(cook, eater));
         Expect(wrong.Count == 0, string.Join(" / ", wrong));
+        CheckLines(map);
         CheckIncidents(map);
+        CheckVisit(map);
     }
 
     private static void CheckBed(Outbreak flu, IntVec3 center, Pawn occupant, Pawn walker)
@@ -600,6 +617,7 @@ internal static partial class AutoTest
             (occupant.Position, occupant.jobs.curJob, occupant.jobs.posture) = oldOccupant;
             (walker.Position, walker.jobs.curJob, walker.jobs.posture) = oldWalker;
             rest.ReturnToPool();
+            bed.Destroy();
         }
     }
 

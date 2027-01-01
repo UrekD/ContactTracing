@@ -57,17 +57,19 @@ internal enum FirstCases { One, Random, Game }
 public sealed class Settings : ModSettings
 {
     public float spread = 1f;
+    public bool lines = true;
 
     // Close contact is the only mode in 0.2. Keep the live 'everything'
     // selector from the two-mode branch at merge. Each mode remembers its choice.
     private bool everything => false;
     private FirstCases startClose = FirstCases.Random, startEverything = FirstCases.Random;
     internal ref FirstCases Start => ref (everything ? ref startEverything : ref startClose);
-    internal (float, FirstCases, FirstCases) Values => (spread, startClose, startEverything);
+    internal (float, FirstCases, FirstCases, bool) Values => (spread, startClose, startEverything, lines);
 
     public override void ExposeData()
     {
         Scribe_Values.Look(ref spread, "ContactTracingSpread", 1f);
+        Scribe_Values.Look(ref lines, "ContactTracingLines", true);
         Scribe_Values.Look(ref startClose, "ContactTracingStart", Before("ContactTracingOnePatient"));
         Scribe_Values.Look(ref startEverything, "ContactTracingStartEverything", Before("ContactTracingOnePatientEverything"));
     }
@@ -85,7 +87,7 @@ public sealed class Settings : ModSettings
 public sealed class ContactTracingMod : Mod
 {
     internal static Settings Options { get; private set; }
-    private (float, FirstCases, FirstCases) written;
+    private (float, FirstCases, FirstCases, bool) written;
 
     public ContactTracingMod(ModContentPack content) : base(content)
     {
@@ -118,6 +120,9 @@ public sealed class ContactTracingMod : Mod
         foreach (var choice in System.Enum.GetValues<FirstCases>())
             if (list.RadioButton(("ContactTracing_Start" + choice).Translate(), Options.Start == choice, 12f,
                     ("ContactTracing_Start" + choice + "Tip").Translate())) Options.Start = choice;
+        list.Gap();
+        list.CheckboxLabeled("ContactTracing_Lines".Translate(), ref Options.lines,
+            "ContactTracing_LinesTip".Translate(Rules.Tuning.traceDays, Lines.Most));
         list.Gap();
         if (Demo.Running != null) list.Label("ContactTracing_DemoSettings".Translate());
         else if (Current.ProgramState != ProgramState.Entry) list.Label("ContactTracing_DemoFromMenu".Translate());

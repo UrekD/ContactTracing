@@ -4,6 +4,7 @@ using HarmonyLib;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.AI;
 
 namespace ContactTracing.Testing;
 
@@ -15,7 +16,7 @@ internal static class PictureTour
 {
     // The camera is in cells from the southwest corner of the building. Size is half the height of the view.
     private sealed record Step(string Name, System.Action Stage, float X, float Z, float Size,
-        bool Bare = false, System.Func<string> Tip = null);
+        bool Bare = false, System.Func<string> Tip = null, int Frames = 1);
 
     private const float Settle = 6f, Hold = 40f, Patience = 600f, Glow = 0.66f;
     private const int Repaints = 8, Width = 28, Depth = 18, Garden = 16;
@@ -32,6 +33,19 @@ internal static class PictureTour
         new("settings", OpenSettings, 14f, 8.7f, 11f),
         new("dinner", Dinner, 21f, 4f, 5.5f, Bare: true),
         new("preview", Work, 8.5f, 12.8f, 4.8f, Bare: true),
+        new("guest-menu", GuestMenu, 17f, 9f, 8f),
+        new("guest-buttons", GuestButtons, 17f, 9f, 8f),
+        new("guest-policy", GuestButtons, 17f, 9f, 8f, Tip: () => "ContactTracing_AlsoGuests".Translate()),
+        new("guest-departure", GuestDeparture, 17f, 9f, 8f),
+        new("lines-two-sick", LinesTwoSick, 14f, 8.7f, 11f),
+        new("lines-dinner", LinesDinner, 20.5f, 3.2f, 6.5f),
+        new("lines-signs", LinesSigns, 8f, 12.8f, 6f),
+        // Adds a line for the first patient, which the ones above count.
+        new("guest-lines", GuestLines, 14f, 8.7f, 11f),
+        // For the eye and the clock, not for the page. They change the colony, so they come last.
+        new("lines-walk", LinesWalk, 7f, 7f, 5f, Frames: 10),
+        new("lines-night", LinesNight, 8f, 12.8f, 6f),
+        new("lines-many", LinesMany, 14f, 8f, 15f),
     };
 
     // Doctors first, then the cook, the first patient, the ward and the people who are well.
@@ -57,7 +71,7 @@ internal static class PictureTour
     private static Window shown;
 
     private static bool armed, ready, tipPainted, oldDev, oldTraining, oldScroll, oldBackground;
-    private static int step = -1, repaints;
+    private static int step = -1, repaints, moving;
     private static float since, oldSpread, oldZoom;
     private static string wanted;
 
@@ -78,24 +92,34 @@ internal static class PictureTour
         {
             if (step < 0)
             {
+                Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
+                if (!Shots.Ready()) return;
                 Remember();
                 // Only some of the pictures: -tracing-tour-only=ward,dinner
                 if (GenCommandLine.TryGetCommandLineArg("tracing-tour-only", out string only))
                     steps = steps.Where(s => only.Split(',').Contains(s.Name)).ToArray();
                 Build();
+                if (Shots.On) Current.Root_Play.StartCoroutine(Shots.Write());
                 Log.Message("[ContactTracing:tour] manifest " + string.Join(" ", steps.Select((s, i) => i + 1 + ":" + s.Name)));
                 Next();
                 return;
             }
             KeepStill();
+            if (steps[step].Name == "lines-many") Measure();
             float waited = Time.realtimeSinceStartup - since;
             if (ready)
             {
-                if (waited >= Hold) Next();
+                if (Shots.On ? !Shots.Written : waited < Hold) return;
+                Expect(Shots.Fault == null, Shots.Fault);
+                Next();
                 return;
             }
             if (waited >= Settle && repaints >= Repaints && (wanted == null || tipPainted))
             {
+                // People who walk need a moment to get going.
+                if (steps[step].Frames > 1 && moving++ < 30) return;
+                if (steps[step].Name == "lines-many") Report();
+                if (Shots.On) Shots.Take(steps[step].Name, steps[step].Frames);
                 ready = true;
                 since = Time.realtimeSinceStartup;
                 Log.Message($"[ContactTracing:tour] ready {step + 1} {steps[step].Name}");
@@ -131,17 +155,18 @@ internal static class PictureTour
             ? new Vector2(Screen.width - 12f, 12f) : new Vector2(Screen.width * 0.5f, Screen.height * 0.75f));
         Find.UIRoot.screenshotMode.Active = now.Bare;
         ready = tipPainted = false;
-        repaints = 0;
+        repaints = moving = 0;
         since = Time.realtimeSinceStartup;
         KeepStill();
     }
 
     private static void KeepStill()
     {
-        Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
+        Find.TickManager.CurTimeSpeed = moving > 0 ? TimeSpeed.Normal : TimeSpeed.Paused;
+        if (moving > 0) Log.Message($"[ContactTracing:tour] walker at {cast[Luka].DrawPos - origin.ToVector3()}");
         // The colony has no wires. Without them the game may switch a lamp off again.
         foreach (var power in powered)
-            if (!power.PowerOn) power.PowerOn = true;
+            if (power.PowerOn == dark) power.PowerOn = !dark;
         CloseWindows();
         var now = steps[step];
         Find.CameraDriver.SetRootPosAndSize(new Vector3(origin.x + now.X, 0f, origin.z + now.Z), now.Size);
@@ -245,6 +270,65 @@ internal static class PictureTour
         Masks.SetAutomatic(map, true);
     }
 
+    private static Pawn guest, companion;
+
+    private static void Guests()
+    {
+        if (guest != null) return;
+        Work();
+        Masks.SetAutomatic(map, true);
+        AutoTest.Stock(map, At(18, 12));
+        guest = AutoTest.Visitor(map, At(16, 8));
+        companion = AutoTest.Visitor(map, At(17, 9));
+        Dress(guest, "Apparel_Pants", cloth[0]);
+        Dress(guest, "Apparel_BasicShirt", cloth[2]);
+        Dress(companion, "Apparel_Pants", cloth[3]);
+        Dress(companion, "Apparel_Jacket", cloth[4]);
+        AutoTest.Visit(map, new() { guest, companion }, ModsConfig.IsActive("Orion.Hospitality"));
+        companion.health.AddHediff(flu).Severity = 0.2f;
+        Surveillance.On(map).Single(o => o.Def == flu).Contacts.Record(guest);
+    }
+
+    private static void GuestMenu()
+    {
+        Guests();
+        Find.Selector.Select(cast[Cook], playSound: false);
+        var options = FloatMenuMakerMap.GetOptions(new() { cast[Cook] }, guest.DrawPos, out _);
+        Expect(options.Any(o => !o.Disabled && o.Label.Contains("ContactTracing_Give".Translate())),
+            "no enabled mask option");
+        shown = new FloatMenu(options) { vanishIfMouseDistant = false };
+        Find.WindowStack.Add(shown);
+    }
+
+    private static void GuestButtons()
+    {
+        Guests();
+        Find.Selector.Select(guest, playSound: false);
+        Expect(guest.GetGizmos().OfType<Command_Action>().Any(g => g.defaultLabel == "ContactTracing_Leave".Translate()),
+            "no group command");
+    }
+
+    private static void GuestDeparture()
+    {
+        GuestButtons();
+        shown = Visits.Question(guest);
+        Find.WindowStack.Add(shown);
+    }
+
+    // A visitor who got a mask, and the two who may have given them the flu.
+    private static void GuestLines()
+    {
+        Guests();
+        if (!guest.apparel.WornApparel.Any(a => a.def == Masks.cloth)) Dress(guest, "Apparel_ClothMask", maskBlue);
+        guest.Rotation = Rot4.South;
+        var contacts = Surveillance.On(map).Single(o => o.Def == flu).Contacts;
+        contacts.Record(companion, guest, Act.Talk);
+        contacts.Record(cast[First], guest, Act.Meal);
+        GuestButtons();
+        int lines = Lines.Around(map, Find.Selector.SelectedObjects).Count;
+        Expect(Lines.Wanted && lines == 2, $"{lines} lines, not 2");
+    }
+
     private static void OpenSettings()
     {
         shown = new Dialog_ModSettings(LoadedModManager.GetMod<ContactTracingMod>());
@@ -303,9 +387,112 @@ internal static class PictureTour
         Seat(Felix, 25, 3, Rot4.West);
     }
 
+    private static void Met(int who, Act act, params int[] others)
+    {
+        var outbreak = Surveillance.On(map).Single(o => o.Def == flu);
+        foreach (int i in others) outbreak.Contacts.Record(cast[who], cast[i], act);
+    }
+
+    private static void SelectWithLines(int expected, params int[] people)
+    {
+        foreach (int i in people) Find.Selector.Select(cast[i], playSound: false);
+        int lines = Lines.Around(map, Find.Selector.SelectedObjects).Count;
+        Expect(Lines.Wanted && lines == expected, $"{lines} lines, not {expected}");
+    }
+
+    private static void LinesTwoSick()
+    {
+        Work();
+        Met(First, Act.Tend, Doctor, Pharmacist);
+        Met(First, Act.Meal, Cook, Owen, Luka);
+        Met(Ilse, Act.Talk, Doctor, Rhea, Sami, Felix);
+        SelectWithLines(12, First, Ilse);
+    }
+
+    private static void LinesDinner()
+    {
+        Dinner();
+        Sick(Ilse, names[First], Act.Tend);
+        Sick(Juno, names[First], Act.Talk);
+        Met(First, Act.Room, Enumerable.Range(0, names.Length).Where(i => i != First).ToArray());
+        SelectWithLines(names.Length - 1, First);
+    }
+
+    // Somebody who caught it and passed it on, and somebody who only met people who are ill.
+    private static void LinesSigns()
+    {
+        Work();
+        Met(First, Act.Meal, Owen);
+        Met(Juno, Act.Talk, Owen, Doctor);
+        Met(Ilse, Act.Talk, Owen);
+        SelectWithLines(6, Juno, Owen);
+    }
+
+    // Time runs while the pictures are taken. Ring and line have to go along with the walker.
+    private static void LinesWalk()
+    {
+        Work();
+        Stand(Luka, 5, 8, Rot4.East);
+        Met(First, Act.Meal, Luka, Owen);
+        cast[Luka].jobs.StartJob(JobMaker.MakeJob(JobDefOf.Goto, At(12, 8)), JobCondition.InterruptForced);
+        Find.Selector.Select(cast[First], playSound: false);
+    }
+
+    // The most there can be: 30 people and 40 lines. Measures what they cost at every picture.
+    private static void LinesMany()
+    {
+        dark = false;
+        Work();
+        for (int i = names.Length; i < 30; i++) AutoTest.Visitor(map, At(i - names.Length, -2));
+        var people = map.mapPawns.AllHumanlikeSpawned.ToList();
+        var outbreak = Surveillance.On(map).Single(o => o.Def == flu);
+        int[] ill = { First, Ilse, Juno };
+        foreach (int i in ill)
+            foreach (var p in people)
+                if (p != cast[i]) outbreak.Contacts.Record(cast[i], p, Act.Room);
+        SelectWithLines(Lines.Most, ill);
+        draw = AccessTools.MethodDelegate<System.Action>(AccessTools.Method(typeof(Lines), "Draw"));
+        costs.Clear();
+    }
+
+    private static System.Action draw;
+    private static readonly List<(double ms, long bytes)> costs = new();
+
+    private static void Measure()
+    {
+        long bytes = System.GC.GetAllocatedBytesForCurrentThread(), start = System.Diagnostics.Stopwatch.GetTimestamp();
+        draw();
+        double ms = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        costs.Add((ms, System.GC.GetAllocatedBytesForCurrentThread() - bytes));
+    }
+
+    private static void Report()
+    {
+        // The first pictures also pay for the compiler.
+        var late = costs.Skip(costs.Count / 2).ToList();
+        var ms = late.Select(c => c.ms).OrderBy(t => t).ToList();
+        Log.Message($"[ContactTracing:tour] cost of {Lines.Most} lines with {map.mapPawns.AllHumanlikeSpawned.Count} people, {ms.Count} pictures: "
+            + $"median {ms[ms.Count / 2]:0.000} ms, 95% {ms[ms.Count * 95 / 100]:0.000} ms, most {ms[^1]:0.000} ms, {late.Average(c => c.bytes):0} bytes");
+    }
+
+    private static bool dark;
+
+    // The lamps are out and the sun is down.
+    private static void LinesNight()
+    {
+        var clock = Find.TickManager;
+        int later = 0;
+        while (later < GenDate.TicksPerDay && GenCelestial.CelestialSunGlow(map, clock.TicksAbs + later) > 0f) later += GenDate.TicksPerHour / 10;
+        clock.DebugSetTicksGame(clock.TicksGame + later);
+        dark = true;
+        LinesSigns();
+    }
+
     private static void ClearHands()
     {
-        foreach (var meal in meals) meal.Destroy();
+        // Somebody may have eaten one while time ran.
+        foreach (var meal in meals)
+            if (!meal.Destroyed) meal.Destroy();
         meals.Clear();
         foreach (var p in cast) p.carryTracker.innerContainer.ClearAndDestroyContents();
     }
@@ -320,6 +507,7 @@ internal static class PictureTour
         if (from == null) return;
         var c = Case.For(h);
         c.From = from.Split(' ')[0];
+        c.FromId = cast[System.Array.IndexOf(names, from)].thingIDNumber;
         c.Activity = act.ToString();
         c.Day = GenDate.DaysPassed;
     }

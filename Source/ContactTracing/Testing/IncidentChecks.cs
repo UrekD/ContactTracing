@@ -27,7 +27,7 @@ internal static partial class AutoTest
 
     private static void CheckIncidents(Map map)
     {
-        Expect(map.IsPlayerHome && new Settings().Values == (1f, FirstCases.Random, FirstCases.Random), "home and mode defaults");
+        Expect(map.IsPlayerHome && new Settings().Values == (1f, FirstCases.Random, FirstCases.Random, true), "home and mode defaults");
         CheckSettings();
         var options = ContactTracingMod.Options;
         var original = options.Start;
@@ -69,10 +69,11 @@ internal static partial class AutoTest
         {
             foreach (var choice in System.Enum.GetValues<FirstCases>())
             {
-                var test = new Settings();
+                bool lines = choice != FirstCases.Game;
+                var test = new Settings { lines = lines };
                 test.Start = choice;
                 LoadedModManager.WriteModSettings(saveName, "Test", test);
-                Expect(Read().Values == (1f, choice, FirstCases.Random), "settings round trip " + choice);
+                Expect(Read().Values == (1f, choice, FirstCases.Random, lines), "settings round trip " + choice);
             }
             // What the switch of rc6 and rc7 left in the file: on, off, untouched, and off in the other mode.
             foreach (var (old, close, everything) in new[]
@@ -85,7 +86,7 @@ internal static partial class AutoTest
             {
                 File.WriteAllText(file, "<SettingsBlock><ModSettings Class=\"ContactTracing.Settings\">"
                     + "<ContactTracingSpread>0.5</ContactTracingSpread>" + old + "</ModSettings></SettingsBlock>");
-                Expect(Read().Values == (0.5f, close, everything), "old settings " + old);
+                Expect(Read().Values == (0.5f, close, everything, true), "old settings " + old);
             }
         }
         finally { File.Delete(file); }
@@ -166,8 +167,9 @@ internal static partial class AutoTest
         Chat(a, b);
         Chat(c, a);
         Chat(a, old, GenDate.TicksPerDay + 1);
-        var bed = (Building_Bed)map.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("DoubleBed"))
-            .First(t => Outbreak.Shared(t.GetRoom()));
+        var ward = map.mapPawns.FreeColonistsSpawned.Select(p => p.GetRoom()).First(Outbreak.Shared);
+        var bed = (Building_Bed)GenSpawn.Spawn(ThingMaker.MakeThing(
+            DefDatabase<ThingDef>.GetNamed("DoubleBed"), ThingDefOf.WoodLog), ward.ExtentsClose.CenterCell, map);
         Pawn x = people[5], y = people[6];
         x.ownership.ClaimBedIfNonMedical(bed);
         Expect(!Trace.Near(x, y), "one bed, one owner");
@@ -225,6 +227,7 @@ internal static partial class AutoTest
         }
         x.ownership.UnclaimBed();
         y.ownership.UnclaimBed();
+        bed.Destroy();
         Log.Message($"[ContactTracing:test] {def} three near each other and one letter for {a.LabelShort}, {b.LabelShort}, " +
             $"{c.LabelShort}; strangers stayed well, {alone} without company");
         // For the comparison everybody has talked with everybody, as in a small colony.

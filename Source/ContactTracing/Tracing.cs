@@ -14,6 +14,8 @@ internal sealed class Trace
     private static readonly ConditionalWeakTable<Letter, Trace> traces = new();
     private int mapId;
     private Dictionary<int, int> lastContact = new();
+    // Who was near whom while ill, and how closely. Lines on the map need the pair, the letter only the people.
+    internal readonly Dictionary<(int source, int other), (int tick, Act act)> Met = new();
 
     internal Trace(int mapId) => this.mapId = mapId;
 
@@ -36,6 +38,17 @@ internal sealed class Trace
     }
 
     internal void Record(Pawn p) => lastContact[p.thingIDNumber] = Find.TickManager.TicksGame;
+    internal void Record(Pawn source, Pawn p, Act act)
+    {
+        Record(p);
+        var pair = (source.thingIDNumber, p.thingIDNumber);
+        int now = Find.TickManager.TicksGame;
+        // The closest contact counts as long as the two keep meeting.
+        if (Met.TryGetValue(pair, out var old) && Counts(old.tick, now)
+            && Rules.Tuning.Weight(old.act) > Rules.Tuning.Weight(act)) act = old.act;
+        Met[pair] = (now, act);
+    }
+
     internal void Attach(Letter letter) => traces.Add(letter, this);
 
     internal static Trace Pending(Map map, HediffDef def, Trace trace)
@@ -43,12 +56,32 @@ internal sealed class Trace
         var dates = trace?.lastContact;
         if (Scribe.mode == LoadSaveMode.Saving && dates is not { Count: > 0 }) return null;
         Scribe_Collections.Look(ref dates, "ContactTracingPending_" + def.defName, LookMode.Value, LookMode.Value);
-        return Scribe.mode == LoadSaveMode.LoadingVars && dates is { Count: > 0 }
-            ? new Trace(map.uniqueID) { lastContact = dates } : null;
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
+            trace = dates is { Count: > 0 } ? new Trace(map.uniqueID) { lastContact = dates } : null;
+        trace?.SavePairs("ContactTracingPendingPairs_" + def.defName);
+        return Scribe.mode == LoadSaveMode.LoadingVars ? trace : null;
     }
 
-    internal bool Recent(int id, int now) => lastContact.TryGetValue(id, out int tick)
-        && now - tick <= Rules.Tuning.traceDays * GenDate.TicksPerDay;
+    // Four numbers for each pair. A version without the lines skips the whole list.
+    private void SavePairs(string label)
+    {
+        if (Scribe.mode is not (LoadSaveMode.Saving or LoadSaveMode.LoadingVars)) return;
+        var saved = new List<int>();
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            int now = Find.TickManager.TicksGame;
+            foreach (var (pair, last) in Met)
+                if (Counts(last.tick, now)) saved.AddRange(new[] { pair.source, pair.other, last.tick, (int)last.act });
+            if (saved.Count == 0) return;
+        }
+        Scribe_Collections.Look(ref saved, label, LookMode.Value);
+        if (Scribe.mode == LoadSaveMode.Saving || saved == null) return;
+        for (int i = 0; i + 3 < saved.Count; i += 4) Met[(saved[i], saved[i + 1])] = (saved[i + 2], (Act)saved[i + 3]);
+    }
+
+    internal static bool Counts(int tick, int now) => now - tick <= Rules.Tuning.traceDays * GenDate.TicksPerDay;
+
+    internal bool Recent(int id, int now) => lastContact.TryGetValue(id, out int tick) && Counts(tick, now);
 
     private List<Pawn> Contacts()
     {
@@ -99,6 +132,7 @@ internal sealed class Trace
         else Scribe_Values.Look(ref trace.mapId, "ContactTracingTraceMap", -1);
         Scribe_Collections.Look(ref trace.lastContact, "ContactTracingContacts", LookMode.Value, LookMode.Value);
         trace.lastContact ??= new();
+        trace.SavePairs("ContactTracingPairs");
     }
 
     // Keep the worker's first pick. Vanilla still checks immunity and builds
