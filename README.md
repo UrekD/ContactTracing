@@ -1,6 +1,6 @@
 # Contact Tracing for RimWorld 1.7
 
-**[Subscribe on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3868576456)** or [download it from GitHub](#install)
+**[Subscribe on the Steam Workshop](https://go.urek.eu/ct)** or [download it from GitHub](#install)
 
 > **AI-generated under human direction. Work in progress.** Tested in an automated in-game harness, not in long
 > campaigns. Use a copy of your save. [How it was made and tested](#how-it-was-made-and-tested).
@@ -41,7 +41,7 @@ One of them is already ill.
 
 1. Install [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077). No DLC is required.
 2. Get Contact Tracing in one of two ways:
-   - **Steam:** [subscribe on the Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3868576456). Steam downloads it and keeps it up to date.
+   - **Steam:** [subscribe on the Workshop](https://go.urek.eu/ct). Steam downloads it and keeps it up to date.
    - **GitHub:** download the ZIP of the [latest release](https://github.com/UrekD/ContactTracing/releases/latest) and copy its `ContactTracing` folder into RimWorld’s `Mods` folder. Check for `ContactTracing/About/About.xml` and `ContactTracing/Assemblies/ContactTracing.dll`.
 3. Enable **Contact Tracing** after Harmony, Core and your expansions. Restart RimWorld. Try it on a copy of your save first.
 
