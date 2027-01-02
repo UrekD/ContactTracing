@@ -47,7 +47,7 @@ One of them is already ill.
 
 **Moving from the GitHub version to Steam?** Disable or delete the local copy, so that only one is active. RimWorld keeps mod settings per folder, so the Steam version can start with fresh ones: spread at 100% and outbreaks at **Random**, even if you had set 0%. Restart, then check both in Mod options before you load your colony. The mask switch of each map is in the save and stays as it was.
 
-Use only one set of disease rules. **Contagion** (`CheaterEater.Contagion`) is incompatible. Other mods that spread flu or plague could also give people two chances to catch the same illness.
+Use only one set of disease rules. **Contagion** (`CheaterEater.Contagion`) is incompatible. Other mods that spread flu or plague could also give people two chances to catch the same illness. [Which mods work with it?](https://github.com/UrekD/ContactTracing/blob/main/docs/COMPATIBILITY.md)
 
 ## See it for yourself
 
@@ -225,4 +225,4 @@ The tests run the real game without a player. They check who catches what, masks
 
 To CheaterEater for [Contagion](https://steamcommunity.com/sharedfiles/filedetails/?id=3739856426), which showed how good RimWorld is when illness spreads, and inspired this mod. The rules and code here are our own.
 
-[Play checks](https://github.com/UrekD/ContactTracing/blob/main/TEST-PLAN.md) · [Design and tuning](https://github.com/UrekD/ContactTracing/blob/main/DESIGN.md) · [MIT license](LICENSE)
+[Mods that work with it](https://github.com/UrekD/ContactTracing/blob/main/docs/COMPATIBILITY.md) · [Play checks](https://github.com/UrekD/ContactTracing/blob/main/TEST-PLAN.md) · [Design and tuning](https://github.com/UrekD/ContactTracing/blob/main/DESIGN.md) · [MIT license](LICENSE)

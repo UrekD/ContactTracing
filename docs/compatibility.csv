@@ -1,0 +1,10 @@
+group,mod,steam,ids,code,works,how,last,why,note,readme
+dlc,Anomaly,,ludeon.rimworld.anomaly,,yes,played,0.2.1,,Its ritual and ceremonial masks protect nobody.,
+dlc,Biotech,,ludeon.rimworld.biotech,,yes,played,0.2.1,,Its gas mask protects best: 80% both ways.,
+dlc,Ideology,,ludeon.rimworld.ideology,,yes,played,0.2.1,,Its visage mask protects nobody.,
+dlc,Odyssey,,ludeon.rimworld.odyssey,,yes,played,0.2.1,,"Where there is vacuum, nobody trades a helmet that protects better against it for a mask.",
+dlc,Royalty,,ludeon.rimworld.royalty,,yes,played,0.2.1,,Nothing to set.,
+mod,Contagion,3739856426,cheatereater.contagion,,no,read,0.1.1,,"Two sets of rules for the same illnesses, so people would get two chances to catch them. [Which one is for you?](../README.md#how-it-differs-from-contagion)",
+mod,Hospitality (Continued),3509486825,orion.hospitality,,note,played,0.2.1,,"Guests catch and pass on illness. Keep an ordinary medical bed free, because guest beds cannot be made medical. Sending a group away can cost goodwill.",
+mod,Living World,3846875441,urekd.livingworld,,note,played,<0.1.1,not in our newer tests yet,"Our other mod. Its sick travellers can bring the plague, and Contact Tracing decides who catches it from them.",
+mod,Vanilla Apparel Expanded,1814987817,vanillaexpanded.vappe,,note,played,0.3.0,"a test build, not out yet",Its surgical mask and its scarf [protect](../README.md#masks). Colonists won't swap an armor helmet for one while enemies are on the map.,
