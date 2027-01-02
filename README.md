@@ -7,6 +7,10 @@
 
 Flu and plague can spread indoors. A doctor can catch flu while tending a patient, then pass it to someone else over dinner. The outbreak letter helps you find the people who were exposed, even if they stayed well.
 
+[![Trailer: a red line leads from Anton, the cook, to Luka, who ate the meal. The caption says 6% risk](https://img.youtube.com/vi/nNABM_z52Vo/maxresdefault.jpg)](https://youtu.be/nNABM_z52Vo)
+
+Watch the trailer on YouTube: see who made whom sick.
+
 **Want to see it first?** In the main menu: **Options → Mod options → Contact Tracing → Show me how it works**. [What you see there](#see-it-for-yourself)
 
 ## Pictures
